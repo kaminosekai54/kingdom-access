@@ -15,7 +15,7 @@ namespace KingdomAccess;
 /// </summary>
 public static class AccessMod
 {
-    public const string Version = "0.12.0";
+    public const string Version = "0.12.1";
 
     private static ModContext _ctx;
     private static bool _initialized;
@@ -173,12 +173,13 @@ public static class AccessMod
             Safe("EnemyAlert", () => EnemyAlert.Tick(player, s, now));
             Safe("Abilities", () => Abilities.Tick(player, s, now));
             Safe("Tutorial", () => TutorialNarrator.Tick(player, s, now));
-            if (s.TutorialBeacon) Safe("TutorialBeacon", () => TutorialNarrator.BeaconTick(player, s, now));
+            bool paused = Time.timeScale <= 0f;
+            if (s.TutorialBeacon && !paused) Safe("TutorialBeacon", () => TutorialNarrator.BeaconTick(player, s, now));
             Safe("DlcObjects", () => DlcObjects.Tick(now));
             if (s.CrownAlert) Safe("Crown", () => CrownWatcher.Tick(player, now));
             Safe("Cave", () => CaveNarrator.Tick(player, now));
-            if (s.CaveBeacon) Safe("CaveBeacon", () => CaveNarrator.BeaconTick(player, now));
-            Safe("ItemBeacon", () => ItemBeacon.Tick(player, now));
+            if (s.CaveBeacon && !paused) Safe("CaveBeacon", () => CaveNarrator.BeaconTick(player, now));
+            if (!paused) Safe("ItemBeacon", () => ItemBeacon.Tick(player, now));
         }
         catch (Exception ex)
         {

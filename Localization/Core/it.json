@@ -969,5 +969,6 @@
   "cave.target.exit": "Uscita della caverna, esci in fretta",
   "cave.target.bomb": "Bomba, falla avanzare",
   "cave.target.fuse": "Bomba al punto di detonazione, accendi la miccia",
-  "tutorial.journal.closed": "Diario del tutorial chiuso"
+  "tutorial.journal.closed": "Diario del tutorial chiuso",
+  "ui.all_disabled": "Tutte le scelte di questo menu sono al momento non disponibili. Premi Esc per tornare al gioco."
 }

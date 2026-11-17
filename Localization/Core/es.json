@@ -969,5 +969,6 @@
   "cave.target.exit": "Salida de la cueva, sal rápido",
   "cave.target.bomb": "Bomba, hazla avanzar",
   "cave.target.fuse": "Bomba en el punto de detonación, enciende la mecha",
-  "tutorial.journal.closed": "Diario del tutorial cerrado"
+  "tutorial.journal.closed": "Diario del tutorial cerrado",
+  "ui.all_disabled": "Todas las opciones de este menú no están disponibles por ahora. Pulsa Escape para volver al juego."
 }

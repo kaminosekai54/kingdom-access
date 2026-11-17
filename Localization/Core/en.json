@@ -969,5 +969,6 @@
   "cave.target.exit": "Cave exit, get out fast",
   "cave.target.bomb": "Bomb, push it forward",
   "cave.target.fuse": "Bomb at the detonation point, light the fuse",
-  "tutorial.journal.closed": "Tutorial journal closed"
+  "tutorial.journal.closed": "Tutorial journal closed",
+  "ui.all_disabled": "Every choice of this menu is unavailable for now. Press Escape to go back to the game."
 }

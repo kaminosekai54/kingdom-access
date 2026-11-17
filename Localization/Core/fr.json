@@ -969,5 +969,6 @@
   "cave.target.exit": "Sortie de la grotte, sortez vite",
   "cave.target.bomb": "Bombe, faites-la avancer",
   "cave.target.fuse": "Bombe au point de détonation, allumez la mèche",
-  "tutorial.journal.closed": "Journal du tutoriel fermé"
+  "tutorial.journal.closed": "Journal du tutoriel fermé",
+  "ui.all_disabled": "Tous les choix de ce menu sont indisponibles pour le moment. Appuyez sur Échap pour revenir au jeu."
 }

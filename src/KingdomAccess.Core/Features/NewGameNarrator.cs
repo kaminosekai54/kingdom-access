@@ -18,6 +18,9 @@ internal static class NewGameNarrator
     private static int _lastScreen = -1;
     private static int _lastBiome = -1, _lastDifficulty = -1, _lastSkin = -1;
 
+    /// <summary>True while the new game screen is shown (on-screen text reading pauses meanwhile).</summary>
+    public static bool IsShown => _wasShown;
+
     public static void Tick(float now)
     {
         if (_menu == null && now >= _nextLookup)
@@ -79,7 +82,8 @@ internal static class NewGameNarrator
         if (list == null || i < 0 || i >= list.Count) return "";
         var sel = list[i];
         string name = Loc.TryT("biome." + sel.biomeIndex) ?? Loc.T("newgame.biome_n", sel.biomeIndex + 1);
-        var parts = new List<string> { name, Position(i, list.Count) };
+        // A carousel: the selection always sits in the middle slot, so its index is not a position.
+        var parts = new List<string> { name };
         if (IsLocked(_menu._lockedBiomeSelectors, sel)) parts.Add(Loc.T("lock.generic"));
         return string.Join(", ", parts);
     }
@@ -116,7 +120,7 @@ internal static class NewGameNarrator
         var sel = list[i];
         string type = sel._monarchType.ToString();
         string name = Loc.TryT("monarch." + type.ToLowerInvariant()) ?? System.Text.RegularExpressions.Regex.Replace(type, "([a-z])([A-Z])", "$1 $2");
-        var parts = new List<string> { name, Position(i, list.Count) };
+        var parts = new List<string> { name };
         if (IsLocked(_menu._lockedSkinSelectors, sel)) parts.Add(Loc.T("lock.generic"));
         return string.Join(", ", parts);
     }

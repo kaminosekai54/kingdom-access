@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.1
+
+Fixes reported by players.
+
+- Kingdom (world) select screen: no more "3 of 5" read for every world; that number was the
+  carousel slot, not a position. Same for the monarch choice.
+- Kingdom select screen: the on-screen texts (game text, difficulty) are no longer read all at
+  once when the screen opens; the screen's own narration is enough.
+- Options: the selector arrows read their row (label and current value) instead of only
+  "previous" or "next".
+- Menus: the mod no longer selects an element of a hidden menu. When every choice of a menu is
+  unavailable, it says so once and reminds that Escape goes back to the game.
+- Beacons are silent while the game is paused.
+
 ## 0.12.0
 
 **Important fix**

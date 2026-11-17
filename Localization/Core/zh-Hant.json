@@ -969,5 +969,6 @@
   "cave.target.exit": "洞穴出口，快離開",
   "cave.target.bomb": "炸彈，推動它前進",
   "cave.target.fuse": "炸彈在引爆點，點燃引信",
-  "tutorial.journal.closed": "教學日誌已關閉"
+  "tutorial.journal.closed": "教學日誌已關閉",
+  "ui.all_disabled": "此選單的所有選項暫時無法使用。按 Esc 返回遊戲。"
 }

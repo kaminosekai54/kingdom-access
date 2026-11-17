@@ -969,5 +969,6 @@
   "cave.target.exit": "동굴 출구, 빨리 나가세요",
   "cave.target.bomb": "폭탄, 앞으로 밀어 주세요",
   "cave.target.fuse": "폭파 지점의 폭탄, 도화선에 불을 붙이세요",
-  "tutorial.journal.closed": "튜토리얼 일지를 닫았습니다"
+  "tutorial.journal.closed": "튜토리얼 일지를 닫았습니다",
+  "ui.all_disabled": "이 메뉴의 모든 항목을 지금은 사용할 수 없습니다. Escape를 눌러 게임으로 돌아가세요."
 }

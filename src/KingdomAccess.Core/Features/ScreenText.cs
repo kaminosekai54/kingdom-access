@@ -36,6 +36,8 @@ internal static class ScreenText
     {
         // The Olympus map panel texts are read by the map narrator; F3 still lists them.
         if (MapNarrator.GreekMapOpen) return;
+        // The new game screen is narrated by its own narrator: its texts would only repeat it.
+        if (NewGameNarrator.IsShown) return;
         if (!s.AnnounceScreenText || now < _nextScan) return;
         _nextScan = now + ScanInterval;
 

@@ -969,5 +969,6 @@
   "cave.target.exit": "Saída da caverna, saia rápido",
   "cave.target.bomb": "Bomba, faça-a avançar",
   "cave.target.fuse": "Bomba no ponto de detonação, acenda o pavio",
-  "tutorial.journal.closed": "Diário do tutorial fechado"
+  "tutorial.journal.closed": "Diário do tutorial fechado",
+  "ui.all_disabled": "Todas as opções deste menu estão indisponíveis no momento. Pressione Esc para voltar ao jogo."
 }

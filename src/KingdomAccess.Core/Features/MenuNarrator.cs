@@ -57,6 +57,7 @@ internal static class MenuNarrator
                 if (!string.IsNullOrEmpty(header)) text = header + ". " + text;
             }
             SpeechOut.Say(text, true);
+            CheckAllDisabled(go, panel);
             if (s.LogUI) log.Info($"[UI] {Path(go)} -> {text}");
             RememberValues(go);
             return;
@@ -94,7 +95,7 @@ internal static class MenuNarrator
         string friendly = Loc.TryT("uiname." + Key(go.name));
         // Label reduced to numbers (e.g. "0, 30, 1"): the known name is more useful.
         if (friendly != null && NumbersOnly.IsMatch(label ?? "")) label = null;
-        if (string.IsNullOrEmpty(label)) label = FriendlyName(go);
+        if (string.IsNullOrEmpty(label)) label = SelectorRow(go) ?? FriendlyName(go);
         if (!string.IsNullOrEmpty(label)) parts.Add(label);
 
         // Text next to a single button (e.g. "Difficulty: Normal" next to the map).
@@ -185,6 +186,23 @@ internal static class MenuNarrator
         if (own != null) return own;
         if (group != null) return group + ", " + ObjectNames.CleanName(go.name);
         return ObjectNames.CleanName(go.name);
+    }
+
+    /// <summary>
+    /// Arrow of an options selector (ButtonLeft / ButtonRight, no text of its own): the row it
+    /// belongs to, label and current value, then the arrow, e.g. "Language, English, next".
+    /// Groups with their own name (blazon editor) keep their usual reading.
+    /// </summary>
+    private static string SelectorRow(GameObject go)
+    {
+        string key = Key(go.name);
+        if (key != "buttonleft" && key != "buttonright") return null;
+        var parent = go.transform.parent;
+        if (parent == null || Loc.TryT("uigroup." + Key(parent.name)) != null) return null;
+        string row = Label(parent.gameObject);
+        if (string.IsNullOrEmpty(row) && parent.parent != null) row = Label(parent.parent.gameObject);
+        if (string.IsNullOrEmpty(row)) return null;
+        return $"{row}, {Loc.T("uiname." + key)}";
     }
 
     /// <summary>Current blazon value for the editor buttons (background, emblem, colours, crown).</summary>
@@ -368,10 +386,43 @@ internal static class MenuNarrator
         {
             foreach (var sel in UISelectable.allSelectablesArray)
             {
-                if (sel == null || !sel.gameObject.activeInHierarchy || !sel.IsInteractable()) continue;
+                if (sel == null || !sel.gameObject.activeInHierarchy || !sel.IsInteractable() || !IsVisible(sel.gameObject)) continue;
                 es.SetSelectedGameObject(sel.gameObject);
                 return;
             }
+        }
+        catch { }
+    }
+
+    /// <summary>False for an element under a fully transparent canvas group (hidden menu).</summary>
+    private static bool IsVisible(GameObject go)
+    {
+        try
+        {
+            foreach (var cg in go.GetComponentsInParent<CanvasGroup>(false))
+                if (cg != null && cg.alpha < 0.01f) return false;
+        }
+        catch { }
+        return true;
+    }
+
+    private static Transform _allDisabledPanel;
+
+    /// <summary>
+    /// When every choice of the current menu is unavailable (e.g. a menu opened during the intro),
+    /// says it once and how to get back to the game.
+    /// </summary>
+    private static void CheckAllDisabled(GameObject go, Transform panel)
+    {
+        try
+        {
+            var root = panel != null ? panel : go.transform.parent;
+            if (root == null || root == _allDisabledPanel) return;
+            var all = root.GetComponentsInChildren<UISelectable>(false);
+            if (all.Length == 0) return;
+            foreach (var s in all) if (s != null && s.IsInteractable()) return;
+            _allDisabledPanel = root;
+            SpeechOut.Say(Loc.T("ui.all_disabled"), false);
         }
         catch { }
     }

@@ -969,5 +969,6 @@
   "cave.target.exit": "Höhlenausgang, schnell raus",
   "cave.target.bomb": "Bombe, schiebe sie vorwärts",
   "cave.target.fuse": "Bombe am Sprengpunkt, zünde die Lunte",
-  "tutorial.journal.closed": "Tutorial-Journal geschlossen"
+  "tutorial.journal.closed": "Tutorial-Journal geschlossen",
+  "ui.all_disabled": "Alle Optionen dieses Menüs sind gerade nicht verfügbar. Drücke Escape, um zum Spiel zurückzukehren."
 }
