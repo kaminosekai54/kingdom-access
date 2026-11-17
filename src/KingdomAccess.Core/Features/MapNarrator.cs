@@ -11,10 +11,10 @@ namespace KingdomAccess.Features;
 /// "Map and timeline" screen: this screen handles its selection itself (outside the
 /// standard UI). Follows the highlighted island and reign and announces them with their content.
 ///
-/// Call of Olympus has its own map (MapTimelineMenuGreece) with two views: the world view, where
-/// each island is a button (oracle, god temples, god quests, Mount Olympus), and the single-island
-/// view, opened with Enter, where left and right scroll through the islands. Both are handled
-/// here; the generic menu narrator leaves those island buttons to this class.
+/// Call of Olympus and Pharaoh Lands have their own map (MapTimelineMenuGreece) with two views.
+/// World view: each island is a button placed on a map, and the arrows go from one to the next.
+/// Island view (Enter on an island): Enter sails there, Left or Escape goes back to the world view.
+/// Both are handled here; the generic menu narrator leaves the island buttons to this class.
 /// </summary>
 internal static class MapNarrator
 {
@@ -23,8 +23,6 @@ internal static class MapNarrator
     private static float _nextLookup;
     private static int _lastLand = -1, _lastReign = -1;
     private static bool _wasOpen;
-    private static string _lastGreekView;
-    private static GameObject _lastGreekButton;
     private static GameObject _lastLoggedSelection;
     internal static IModLog Log { set => _log = value; }
     private static IModLog _log;
@@ -46,7 +44,9 @@ internal static class MapNarrator
 
     public static void Tick(float now)
     {
-        if (now >= _nextLookup && (_menu == null || !_menu.isActiveAndEnabled))
+        // An island button selected before the map was found: look for the map at once.
+        bool missing = _menu == null || !_menu.isActiveAndEnabled;
+        if (missing && (now >= _nextLookup || IsGreekLandButton(Selected())))
         {
             _nextLookup = now + 1f;
             FindMenu();
@@ -105,7 +105,7 @@ internal static class MapNarrator
         if (land != _lastLand)
         {
             _lastLand = land;
-            SpeechOut.Say(DescribeLand(land, null), true);
+            SpeechOut.Say(DescribeLand(land), true);
         }
         if (reign != _lastReign)
         {
@@ -115,25 +115,30 @@ internal static class MapNarrator
         }
     }
 
-    // ---------- Olympus map ----------
+    // ---------- Olympus and Pharaoh Lands map ----------
 
-    private const float ViewSettle = 0.6f;
-    private const float LandSettle = 0.15f;
-    private static string _pendingView;
-    private static float _pendingViewSince;
-    private static int _pendingLand = -1;
-    private static float _pendingLandSince;
+    private const float Settle = 0.12f;
+    private static string _greekView, _spokenView, _pendingKey, _spokenKey;
+    private static float _pendingSince;
+    private static System.IntPtr _checkedButton;
+    private static bool _checkedIsLand;
 
-    /// <summary>True while the Olympus map is open (on-screen text reading pauses meanwhile).</summary>
+    /// <summary>True while this map is open (on-screen text reading pauses meanwhile).</summary>
     public static bool GreekMapOpen { get; private set; }
 
     /// <summary>True while the classic map or the Olympus map is open.</summary>
     public static bool AnyMapOpen => GreekMapOpen || _wasOpen;
 
+    private static GameObject Selected()
+    {
+        try { var es = EventSystem.current; return es != null ? es.currentSelectedGameObject : null; }
+        catch { return null; }
+    }
+
     /// <summary>
-    /// Olympus map. In the island view, left and right change island, and the game briefly goes
-    /// back through the world view at each change: view changes are only announced once they
-    /// last, and the island is announced whenever the focused island changes, in either view.
+    /// The game only updates focusedLand when an island is opened with Enter: in the world view the
+    /// current island is the selected button. Going back with Left can also move the selection, so
+    /// a view and its island are announced together once they stay the same for a moment.
     /// </summary>
     private static void TickGreece()
     {
@@ -141,143 +146,202 @@ internal static class MapNarrator
         if (!_greece.isActiveAndEnabled)
         {
             GreekMapOpen = false;
-            _wasOpen = false; _lastLand = -1; _lastGreekView = null; _lastGreekButton = null;
-            _pendingView = null; _pendingLand = -1;
+            _wasOpen = false;
+            _greekView = _spokenView = _pendingKey = _spokenKey = null;
             return;
         }
         GreekMapOpen = true;
         LogSelection();
 
-        // View: announce it only when it stays the same for a moment.
-        string view = _greece._openWorldMapState.ToString();
-        if (view != _pendingView) { _pendingView = view; _pendingViewSince = now; }
-        else if (view != _lastGreekView && now - _pendingViewSince >= ViewSettle)
-        {
-            bool first = _lastGreekView == null;
-            _lastGreekView = view;
-            _log?.Info($"[Map] Olympus map view: {view}, focused land {_greece.focusedLand}");
-            // The first time the map opens, the island announcement follows the view announcement.
-            SpeechOut.Say(Loc.T(view == "ShowingWorld" ? "map.greece.world" : "map.greece.island"), !first);
-        }
+        _greekView = _greece._openWorldMapState.ToString();
+        bool world = _greekView == "ShowingWorld";
+        int index = world ? IndexOfButton(Selected()) : _greece.focusedLand;
+        // Another control has the focus (read by the menu narrator): forget the island, so that it
+        // is read again when the selection comes back to it.
+        if (index < 0) { _pendingKey = _spokenKey = null; return; }
 
-        // Island: the focused island, or in the world view the selected island button.
-        int land = _greece.focusedLand;
-        var go = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-        if (view == "ShowingWorld" && go != null && go != _lastGreekButton && IsGreekLandButton(go))
+        string key = $"{_greekView} {index}";
+        if (key != _pendingKey) { _pendingKey = key; _pendingSince = now; return; }
+        if (key == _spokenKey || now - _pendingSince < Settle) return;
+        _spokenKey = key;
+
+        bool newView = _greekView != _spokenView;
+        _spokenView = _greekView;
+        string text;
+        if (!world) text = Loc.T("map.greece.island", DescribeGreekLand(index, _menu.lands), Loc.T(CanSail() ? "map.sail" : "map.no_sail"));
+        else
         {
-            _lastGreekButton = go;
-            int fromButton = LandForGreekButton(go.GetComponent<UIMainMapLand>());
-            if (fromButton >= 0) land = fromButton;
+            text = DescribeGreekLand(index, _greece._mainMap._lands);
+            string around = Neighbours(index);
+            if (around != null) text += ". " + around;
+            if (newView) text = WorldIntro() + " " + text;
         }
-        if (land != _pendingLand) { _pendingLand = land; _pendingLandSince = now; return; }
-        if (land == _lastLand || now - _pendingLandSince < LandSettle) return;
-        _lastLand = land;
-        var button = GreekButtonForLand(land);
-        string text = button != null ? DescribeGreekButton(button) : DescribeLand(land, null);
-        SpeechOut.Say(text, _lastGreekView != null);
+        _log?.Info($"[Map] {key} -> {text}");
+        SpeechOut.Say(text, true);
     }
 
-    /// <summary>True for the island buttons of the Olympus world map (announced by this class).</summary>
+    /// <summary>True for the island buttons of this map (announced by this class).</summary>
     public static bool IsGreekLandButton(GameObject go)
     {
-        if (go == null || _greece == null) return false;
-        try
-        {
-            foreach (var c in go.GetComponents<Component>())
-                if (c != null && c.GetIl2CppType().Name == "UIMainMapLand") return true;
-        }
-        catch { }
-        return false;
+        if (go == null) return false;
+        if (go.Pointer == _checkedButton) return _checkedIsLand;
+        _checkedButton = go.Pointer;
+        _checkedIsLand = LandObject(go) != null;
+        return _checkedIsLand;
     }
 
-    private static string DescribeGreekButton(GameObject go)
-    {
-        var parts = new List<string> { GreekIslandName(go.name) };
-        try
-        {
-            var land = go.GetComponent<UIMainMapLand>();
-            if (land != null)
-            {
-                if (!land.IsUnlocked)
-                {
-                    parts.Add(Loc.T("map.locked"));
-                    string quest = land._lockedByQuest.ToString();
-                    if (quest != "None") parts.Add(Loc.T("map.locked_by", Loc.TryT("quest." + quest.ToLowerInvariant()) ?? quest));
-                }
-                int landIndex = LandForGreekButton(land);
-                if (landIndex >= 0)
-                {
-                    string extra = DescribeLandContent(landIndex);
-                    if (!string.IsNullOrEmpty(extra)) parts.Add(extra);
-                }
-            }
-        }
-        catch { }
-        return string.Join(", ", parts);
-    }
-
-    /// <summary>"Land Button God Athena" -> translated island name (greekland.godathena).</summary>
-    private static string GreekIslandName(string objectName)
-    {
-        string key = Regex.Replace(Regex.Replace(objectName ?? "", "(?i)land ?button", ""), "[^A-Za-z0-9]", "").ToLowerInvariant();
-        return Loc.TryT("greekland." + key) ?? Loc.T("map.island");
-    }
-
-    /// <summary>Campaign land index shown by a world-map button (reverse of LAND_TO_MAP_LAND).</summary>
-    private static int LandForGreekButton(UIMainMapLand button)
+    /// <summary>
+    /// Object carrying the island component (UIMainMapLand): the parent of the button. Recognised
+    /// by type name, because the type may not be loaded in the other worlds.
+    /// </summary>
+    private static GameObject LandObject(GameObject go)
     {
         try
         {
-            var lands = _greece._mainMap._mainMapLands;
-            int mapIndex = -1;
-            for (int i = 0; i < lands.Length; i++)
-                if (lands[i] != null && lands[i].Pointer == button.Pointer) { mapIndex = i; break; }
-            if (mapIndex < 0) return -1;
-            foreach (var kv in _greece.LAND_TO_MAP_LAND)
-                if (kv.Value == mapIndex) return kv.Key;
-        }
-        catch { }
-        return -1;
-    }
-
-    /// <summary>World-map button that shows a campaign land, or null.</summary>
-    private static GameObject GreekButtonForLand(int land)
-    {
-        try
-        {
-            if (_greece.LAND_TO_MAP_LAND.TryGetValue(land, out int mapIndex))
-            {
-                var lands = _greece._mainMap._mainMapLands;
-                if (mapIndex >= 0 && mapIndex < lands.Length && lands[mapIndex] != null) return lands[mapIndex].gameObject;
-            }
+            var t = go.transform;
+            for (int i = 0; i < 2 && t != null; i++, t = t.parent)
+                foreach (var c in t.GetComponents<Component>())
+                    if (c != null && c.GetIl2CppType().Name == "UIMainMapLand") return t.gameObject;
         }
         catch { }
         return null;
     }
 
+    /// <summary>Island index of a button of the world view, or -1. The game uses the same order.</summary>
+    private static int IndexOfButton(GameObject go)
+    {
+        if (!IsGreekLandButton(go)) return -1;
+        var land = LandObject(go);
+        var lands = _greece._mainMap._mainMapLands;
+        for (int i = 0; land != null && i < lands.Length; i++)
+            if (lands[i] != null && lands[i].gameObject.Pointer == land.Pointer) return i;
+        return -1;
+    }
+
+    private static UIMainMapLand GreekLand(int index)
+    {
+        var lands = _greece._mainMap._mainMapLands;
+        return index >= 0 && index < lands.Length ? lands[index] : null;
+    }
+
+    /// <summary>"World map, Call of Olympus. 3 islands open out of 10..."</summary>
+    private static string WorldIntro()
+    {
+        int open = 0, total = 0;
+        foreach (var land in _greece._mainMap._mainMapLands)
+        {
+            if (land == null) continue;
+            total++;
+            if (land.IsUnlocked) open++;
+        }
+        int biome = 5;
+        try { biome = BiomeHolder.Inst.BiomeIndex; } catch { }
+        return Loc.T("map.greece.world", Loc.TryT("biome." + biome) ?? "", open, total, AccessMod.KeyName("ReadScreen"));
+    }
+
+    /// <summary>
+    /// False when the map is only being consulted, or when the ship is already at this island:
+    /// the game then turns its confirm button off (disabled for Olympus, hidden for Pharaoh Lands).
+    /// </summary>
+    private static bool CanSail()
+    {
+        try { var b = _greece.confirmButton; return b != null && b.gameObject.activeInHierarchy && b.IsInteractable(); }
+        catch { return false; }
+    }
+
+    /// <summary>Where each arrow leads from an island: "left: Temple of Artemis, up: Mount Olympus".</summary>
+    private static string Neighbours(int index)
+    {
+        try
+        {
+            var button = GreekLand(index)?._button;
+            if (button == null) return null;
+            var parts = new List<string>();
+            void Add(string key, UnityEngine.UI.Selectable to)
+            {
+                int i = to != null && to.gameObject.activeInHierarchy ? IndexOfButton(to.gameObject) : -1;
+                if (i >= 0 && i != index) parts.Add(Loc.T(key, GreekName(i)));
+            }
+            Add("map.nav.left", button.FindSelectableOnLeft());
+            Add("map.nav.right", button.FindSelectableOnRight());
+            Add("map.nav.up", button.FindSelectableOnUp());
+            Add("map.nav.down", button.FindSelectableOnDown());
+            return parts.Count == 0 ? null : string.Join(", ", parts);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Every island of the map in a browsable list, with its state.</summary>
+    public static bool ShowGreekList()
+    {
+        if (!GreekMapOpen || _greece == null) return false;
+        try
+        {
+            var entries = new List<NavEntry>();
+            for (int i = 0; i < _greece._mainMap._mainMapLands.Length; i++)
+                entries.Add(new NavEntry { Text = DescribeGreekLand(i, _greece._mainMap._lands), Name = GreekName(i) });
+            ListNav.ShowStatic(entries, Loc.T("map.list", entries.Count, AccessMod.KeyName("PreviousItem"), AccessMod.KeyName("NextItem")));
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private static string GreekName(int index) => GreekIslandName(GreekLand(index)?.gameObject.name);
+
+    /// <summary>Name, lock and content of an island.</summary>
+    private static string DescribeGreekLand(int index, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<UILand> lands) =>
+        DescribeGreekLand(index, lands != null && index < lands.Length ? lands[index] : null);
+
+    private static string DescribeGreekLand(int index, Il2CppSystem.Collections.Generic.List<UILand> lands) =>
+        DescribeGreekLand(index, lands != null && index < lands.Count ? lands[index] : null);
+
+    private static string DescribeGreekLand(int index, UILand content)
+    {
+        var parts = new List<string> { GreekName(index) };
+        try
+        {
+            var land = GreekLand(index);
+            if (land != null && !land.IsUnlocked)
+            {
+                parts.Add(Loc.T("map.locked"));
+                foreach (var quest in new[] { land._lockedByQuest.ToString(), land._lockedByAdditionalQuest.ToString() })
+                    if (quest != "None") parts.Add(Loc.T("map.locked_by", Loc.TryT("quest." + quest.ToLowerInvariant()) ?? quest));
+            }
+        }
+        catch { }
+        string extra = DescribeLandContent(content);
+        if (!string.IsNullOrEmpty(extra)) parts.Add(extra);
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>"Main_Map_God_Athena_Greece" -> translated island name (greekland.godathena).</summary>
+    private static string GreekIslandName(string objectName)
+    {
+        string key = Regex.Replace(objectName ?? "", "^Main_Map_(Island_[A-Z]_|Land_)?|_(Greece|Egypt)$", "", RegexOptions.IgnoreCase);
+        key = Regex.Replace(key, "[^A-Za-z0-9]", "").ToLowerInvariant();
+        return Loc.TryT("greekland." + key) ?? Loc.T("map.island");
+    }
+
     // ---------- Shared descriptions ----------
 
-    private static string DescribeLand(int index, GameObject greekButton)
+    private static string DescribeLand(int index)
     {
         var parts = new List<string>();
-        if (greekButton != null) parts.Add(GreekIslandName(greekButton.name));
         int count = 0;
         try { count = _menu.lands.Count; } catch { }
-        if (greekButton == null) parts.Add(Loc.T("map.island.of", index + 1, count));
-        string content = DescribeLandContent(index);
+        parts.Add(Loc.T("map.island.of", index + 1, count));
+        string content = DescribeLandContent(index >= 0 && index < count ? _menu.lands[index] : null);
         parts.Add(string.IsNullOrEmpty(content) ? Loc.T("map.no_icons") : content);
         return string.Join(", ", parts);
     }
 
     /// <summary>Ship and map icons of a land (statues, mounts, hermits, gems, portals...).</summary>
-    private static string DescribeLandContent(int index)
+    private static string DescribeLandContent(UILand land)
     {
         var parts = new List<string>();
         try
         {
-            int count = _menu.lands.Count;
-            if (index < 0 || index >= count) return "";
-            var land = _menu.lands[index];
+            if (land == null) return "";
             if (land._ship != null && land._ship.activeInHierarchy) parts.Add(Loc.T("map.ship_here"));
             foreach (var icon in land.GetComponentsInChildren<UIMapIcon>(false))
             {

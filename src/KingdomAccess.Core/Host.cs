@@ -34,10 +34,28 @@ public sealed class AccessSettings
     public float HoverRange = 18f;
     public bool AnnounceCastleZone = true;
     public bool AnnounceCampZone = true;
-    /// <summary>Read texts that appear on screen (tutorial hints, notifications, summaries).</summary>
+    /// <summary>Read texts that appear on screen (notifications, information bubbles, summaries).</summary>
     public bool AnnounceScreenText = true;
     /// <summary>Announce when an ability (item of power, ruler, mount) is ready again.</summary>
     public bool AnnounceAbilities = true;
+
+    // ----- Tutorial -----
+    /// <summary>"full" (every help below), "short" (instructions only) or "off" (only on demand).</summary>
+    public string TutorialHelp = "full";
+    public bool TutorialOff => TutorialHelp == "off";
+    public bool TutorialFull => TutorialHelp != "off" && TutorialHelp != "short";
+    /// <summary>Short lesson before the first step. Switches itself off once given or skipped.</summary>
+    public bool TutorialLesson = true;
+    /// <summary>Explain what to press when the player has not moved forward for a while.</summary>
+    public bool TutorialStuckHelp = true;
+    /// <summary>Seconds without progress before that help (then twice and four times as long).</summary>
+    public float TutorialStuckDelay = 20f;
+    /// <summary>"Getting closer", "wrong way", "step completed".</summary>
+    public bool TutorialProgress = true;
+    /// <summary>Starting tutorial: hold back the announcements that do not help with the current step.</summary>
+    public bool QuietTutorial = true;
+    /// <summary>Tutorial instructions end with the mod shortcuts useful at that moment.</summary>
+    public bool TutorialKeyTips = true;
 
     // ----- Radar and scanner -----
     public float RadarRange = 60f;
@@ -66,6 +84,10 @@ public sealed class AccessSettings
     public bool IndependentAudio = true;
     /// <summary>Volume of the mod's sounds on its own output (0 to 1).</summary>
     public float ModSoundVolume = 1f;
+    /// <summary>Look for a new version at each start (only when installed with the installer).</summary>
+    public bool AutoUpdate = true;
+    /// <summary>Volume of each kind of sound (0 to 1), on top of ModSoundVolume.</summary>
+    public float VolumeBeacons = 1f, VolumeObjects = 1f, VolumeRadar = 1f, VolumePay = 1f, VolumeAlerts = 1f;
     /// <summary>Play the earcon of the object selected by the game (castle, wall, tower, mount...).</summary>
     public bool HoverSounds = true;
     /// <summary>Default range of the sound radar (switched in game between 30, 50 and 100).</summary>
@@ -111,7 +133,8 @@ public sealed class AccessKeys
     public static readonly Definition[] Definitions =
     {
         D("Help", "F1", "RB+Back", "List all shortcuts (browse with the previous / next item shortcuts)."),
-        D("TutorialHint", "F4", "RB+LS", "Repeat the current tutorial hint.", "Shift+F1"),
+        D("ModMenu", "F8", "LB+RB+Start", "In-game configuration menu: every setting and shortcut of the mod."),
+        D("TutorialHint", "F4", "RB+LS", "What should I do? Tutorial goal, direction, distance and what to press (skips the lesson).", "Shift+F1"),
         D("RepeatLast", "F11", "LB+Back", "Repeat the last message."),
         D("PreviousMessage", "F9", "RB+LT", "Previous message in the history.", "Shift+F11"),
         D("NextMessage", "F10", "RB+RT", "Next message in the history.", "Ctrl+F11"),
@@ -130,7 +153,7 @@ public sealed class AccessKeys
         D("SoundLegend", "Alt+N", "", "Sound legend: listen to every object sound with its name."),
         D("TutorialJournal", "F6", "LB+RB+X", "Tutorial journal: every step, what to do, done or not, where it is.", "U"),
         D("ItemBeacon", "Ctrl+B", "LB+RB+Y", "Audio beacon on the selected item of the last list (or the object in front of you); press again to stop."),
-        D("StopBeacons", "Alt+B", "LB+RB+B", "Stop every audio beacon, the tutorial one included (until its next step)."),
+        D("StopBeacons", "Alt+B", "LB+RB+B", "Turn every audio beacon off or on again (tutorial, selected item, Greed cave)."),
         D("NextCategory", "Home", "LB+DpadDown", "Scanner: next category."),
         D("PreviousCategory", "Ctrl+Home", "LB+DpadUp", "Scanner: previous category.", "Shift+Home"),
         D("RepeatItem", "E", "LB+X", "Reread the selected item with its current distance.", "Ctrl+Home"),
@@ -149,6 +172,55 @@ public sealed class AccessKeys
     private readonly Dictionary<string, KeyBinding> _map = new();
     private readonly Dictionary<string, PadBinding> _pad = new();
 
+    /// <summary>
+    /// Right stick without any layer button: a second, quicker way to a few shortcuts. The game
+    /// uses this stick as a copy of the left one, so it is taken from the game while one is set.
+    /// </summary>
+    public static readonly (string Setting, PadButton Button, string Action)[] StickDefaults =
+    {
+        ("RightStickUp", PadButton.RStickUp, "Time"),
+        ("RightStickDown", PadButton.RStickDown, "Wallet"),
+        ("RightStickLeft", PadButton.RStickLeft, "Census"),
+        ("RightStickRight", PadButton.RStickRight, "Compass"),
+        ("RightStickClick", PadButton.RS, "StopBeacons"),
+    };
+
+    private readonly Dictionary<PadButton, string> _stick = new();
+
+    /// <summary>Shortcut run by a right stick direction or click (empty or unknown = none).</summary>
+    public void SetStick(PadButton button, string action)
+    {
+        var def = System.Array.Find(Definitions, d => d.Name.Equals((action ?? "").Trim(), System.StringComparison.OrdinalIgnoreCase));
+        if (def != null) _stick[button] = def.Name; else _stick.Remove(button);
+    }
+
+    /// <summary>The right stick direction or click set for this shortcut, or None.</summary>
+    public PadButton Stick(string name)
+    {
+        foreach (var kv in _stick) if (kv.Value == name) return kv.Key;
+        return PadButton.None;
+    }
+
+    public bool StickPressed(string name)
+    {
+        if (Gamepad.IsDown(PadButton.LB) || Gamepad.IsDown(PadButton.RB)) return false;
+        foreach (var kv in _stick) if (kv.Value == name && Gamepad.WasPressed(kv.Key)) return true;
+        return false;
+    }
+
+    /// <summary>True if the mod uses the right stick by itself: the game must then leave it.</summary>
+    public bool UsesRightStick
+    {
+        get
+        {
+            if (_stick.Count > 0) return true;
+            foreach (var p in _pad.Values)
+                if (p.Held.Length == 0 && p.Button is PadButton.RS or PadButton.RStickUp or PadButton.RStickDown
+                    or PadButton.RStickLeft or PadButton.RStickRight) return true;
+            return false;
+        }
+    }
+
     public AccessKeys()
     {
         foreach (var d in Definitions)
@@ -156,6 +228,7 @@ public sealed class AccessKeys
             _map[d.Name] = KeyBinding.Parse(d.Default, KeyBinding.None);
             _pad[d.Name] = PadBinding.Parse(d.Pad, PadBinding.None);
         }
+        foreach (var d in StickDefaults) _stick[d.Button] = d.Action;
     }
 
     /// <summary>Sets a keyboard shortcut from its config text (invalid text keeps the default).</summary>
@@ -180,8 +253,26 @@ public sealed class AccessKeys
 }
 
 /// <summary>Services provided to the core by the loader adapter.</summary>
+/// <summary>One setting of the configuration file, for the in-game configuration menu.</summary>
+public sealed class ModSetting
+{
+    public string Section, Key, Description;
+    public System.Type ValueType;
+    public System.Func<object> Get;
+    public System.Action<object> Set;
+}
+
+/// <summary>The configuration file seen by the core: its settings, and a fresh read of them.</summary>
+public interface ISettingsStore
+{
+    System.Collections.Generic.IReadOnlyList<ModSetting> Settings { get; }
+    AccessSettings Reload();
+}
+
 public sealed class ModContext
 {
+    /// <summary>The configuration file (in-game configuration menu); may be null.</summary>
+    public ISettingsStore SettingsStore;
     public IModLog Log;
     public AccessSettings Settings;
 

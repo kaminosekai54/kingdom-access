@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.13.0
+
+- **Installer**: `KingdomAccess-Setup.exe` finds the game, installs the mod and the right BepInEx version, repairs,
+  updates and uninstalls, with standard windows that screen readers read. The file is not signed, so Windows
+  SmartScreen can warn at the first run: "More info", then "Run anyway".
+- **Automatic update** for a mod installed that way: a new version is looked for on GitHub at each start,
+  announced, and installed once the game is closed. Can be turned off in the F8 menu, section "General".
+- **Configuration menu in game** (F8, or LB+RB+Menu): every setting and shortcut of the mod, by
+  section. Up and down to browse, left and right to change, Page Up and Page Down for the
+  sections, Enter to record a new shortcut (Escape cancels, Delete disables it). Changes are saved
+  to the configuration file and applied at once; no more file editing needed.
+- **Options screen fixed**: each control reads its whole row, label and value, left to right
+  ("Language, English, next", "Fullscreen, yes, checkbox, checked"), whatever the way the game
+  groups them.
+- **Olympus world map rewritten**: every island is announced when the arrows select it (the map
+  used to stay silent or name the wrong island), with its name, what unlocks it, what it holds,
+  and where each arrow leads from there. The island view says whether you can sail there, and that
+  Left or Escape goes back (Left and Right do not change island in that view). F2 lists every
+  island. The same map is used by Pharaoh Lands.
+- **Pharaoh Lands**: names of the world, monarchs, islands, mounts, relics and the new enemy. Its
+  puzzles and quests are not covered yet.
+- **Kingdom select screen**: no more "3 of 5" on the difficulty choice either, and its texts are no
+  longer read at the moment the screen appears.
+- **December 2026 game update**: the mod now needs BepInEx be.793 KTC Fix, prepared by abevol for
+  this game (see Installation in the README). Older BepInEx versions no longer load any mod.
+- **Enemies on both sides at once**: both alerts are given, in one message and with two sounds,
+  nearest side first. An alert no longer cuts the one just given for the other side.
+- **Tutorial made clearer**: instructions say what to do, where, and what to press. Wrong ones are
+  fixed: while waiting for a builder nothing sends you to another wall or shop any more, and the
+  tree to cut is named instead of "follow the ghost". End walks to the goal of the current step.
+- **"What should I do?"** (F4): goal, direction, distance, what to press and what is missing to pay.
+- **New tutorial help**, each part with its own setting in the "Tutorial" section of the F8 menu: a
+  short lesson before the first step (F4 skips it; it is given once), help when you have not moved
+  forward for 20 seconds, progress marks (getting closer, wrong way, step completed), a reminder of
+  the useful keys at each step, and fewer announcements during the starting tutorial (danger alerts
+  stay). `TutorialHelp` sets it all to full, short or off.
+- **F8 menu with a gamepad**: LB and RB change section.
+- **"Kingdom Access" button in the game's Options screen**, just before "Controls": it opens the same
+  configuration menu, without knowing its shortcut.
+- While the configuration menu is open, the game's menu behind it no longer reacts to the keys.
+- **Right stick of the gamepad**, without holding LB or RB: up for the time, down for coins and gems,
+  left for the troop census, right for the compass and danger, click to turn the beacons off or on.
+  Each one can be changed in the F8 menu. The game used this stick as a copy of the left one; it gets
+  it back when all five are empty.
+- **Instructions follow the device in hand**: gamepad buttons while you use the gamepad, keys from the
+  first key pressed on the keyboard, in the tutorial, menus and maps.
+- **Running is taught** in the tutorial lesson with the gamepad too, and an explanation is no longer
+  cut short when you are already walking or running.
+- **F4 goes straight to the point**: goal, place, what to press. Press it again right away for details.
+- **Alt+B** turns every beacon off, and on again (before: off until the next tutorial step).
+- **One volume per kind of sound**: beacons, objects, sound radar, payment chime, alerts. A sample is
+  played when you change one. The general volume now also applies to the alerts.
+- **Tutorial**: the ghost's hints, journal and beacon keep working when the reading of on-screen
+  texts is turned off.
+- **Mod sounds** come back by themselves when the audio device was removed (headphones unplugged).
+- A shortcut or a sound radar range set to a former default value is no longer replaced.
+
 ## 0.12.1
 
 Fixes reported by players.

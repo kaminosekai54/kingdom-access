@@ -140,7 +140,7 @@ internal static class Abilities
 
     private static void Notify(ref bool? last, bool? now, string key, string name)
     {
-        if (now == true && last == false) SpeechOut.Say(Loc.T(key, name), false);
+        if (now == true && last == false && !TutorialNarrator.Quiet) SpeechOut.Say(Loc.T(key, name), false);
         last = now;
     }
 

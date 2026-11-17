@@ -46,7 +46,7 @@ internal static class ScreenText
         try { var es = EventSystem.current; menuFocused = es != null && es.currentSelectedGameObject != null; } catch { }
 
         var visibleNow = new HashSet<string>();
-        foreach (var f in Collect(!menuFocused))
+        foreach (var f in Collect(!menuFocused, true))
         {
             visibleNow.Add(f.Text);
             if (_visibleBefore.Contains(f.Text)) continue;
@@ -60,7 +60,7 @@ internal static class ScreenText
     /// <summary>Every visible text, top to bottom, in a browsable list.</summary>
     public static void Capture()
     {
-        var all = Collect(true);
+        var all = Collect(true, false);
         all.Sort((a, b) => a.Y != b.Y ? b.Y.CompareTo(a.Y) : a.X.CompareTo(b.X));
         var entries = new List<NavEntry>();
         var seen = new HashSet<string>();
@@ -70,7 +70,7 @@ internal static class ScreenText
         ListNav.ShowStatic(entries, Loc.T("screen.captured", entries.Count, AccessMod.KeyName("PreviousItem"), AccessMod.KeyName("NextItem")) + " " + entries[0].Text);
     }
 
-    private static List<Found> Collect(bool includeUi)
+    private static List<Found> Collect(bool includeUi, bool skipNarrated)
     {
         var list = new List<Found>();
         try
@@ -81,11 +81,12 @@ internal static class ScreenText
                 if (tm == null || !tm.gameObject.activeInHierarchy || tm.color.a < 0.1f) continue;
                 var r = tm.GetComponent<MeshRenderer>();
                 if (r != null && !r.enabled) continue;
+                if (skipNarrated && IsGhostHint(tm.transform)) continue;
                 Add(list, tm.text, tm.transform.position, false);
             }
             foreach (var tmp in Object.FindObjectsByType<TextMeshPro>(FindObjectsSortMode.None))
             {
-                if (tmp == null || !tmp.gameObject.activeInHierarchy || !tmp.enabled || tmp.alpha < 0.1f) continue;
+                if (tmp == null || !tmp.gameObject.activeInHierarchy || !tmp.enabled || tmp.alpha < 0.1f || (skipNarrated && (IsUnderNewGame(tmp.transform) || IsGhostHint(tmp.transform)))) continue;
                 Add(list, tmp.text, tmp.transform.position, false);
             }
             if (!includeUi) return list;
@@ -93,13 +94,13 @@ internal static class ScreenText
             // Visible UI texts (windows, notifications, summaries).
             foreach (var t in Object.FindObjectsByType<TextMeshProUGUI>(FindObjectsSortMode.None))
             {
-                if (t == null || !t.gameObject.activeInHierarchy || !t.enabled || IsUnderStats(t.transform)) continue;
+                if (t == null || !t.gameObject.activeInHierarchy || !t.enabled || IsUnderStats(t.transform) || (skipNarrated && IsUnderNewGame(t.transform))) continue;
                 if (t.canvasRenderer != null && t.canvasRenderer.GetInheritedAlpha() < 0.1f) continue;
                 Add(list, t.text, t.transform.position, true);
             }
             foreach (var t in Object.FindObjectsByType<UIText>(FindObjectsSortMode.None))
             {
-                if (t == null || !t.gameObject.activeInHierarchy || !t.enabled || IsUnderStats(t.transform)) continue;
+                if (t == null || !t.gameObject.activeInHierarchy || !t.enabled || IsUnderStats(t.transform) || (skipNarrated && IsUnderNewGame(t.transform))) continue;
                 if (t.canvasRenderer != null && t.canvasRenderer.GetInheritedAlpha() < 0.1f) continue;
                 Add(list, t.text, t.transform.position, true);
             }
@@ -111,6 +112,21 @@ internal static class ScreenText
     private static bool IsUnderStats(Transform t)
     {
         try { return t.GetComponentInParent<StatsPanel>() != null; } catch { return false; }
+    }
+
+    /// <summary>Texts carried by the tutorial ghost: the tutorial narrator already speaks them.</summary>
+    private static bool IsGhostHint(Transform t)
+    {
+        try { return t.GetComponentInParent<Ghost>() != null; } catch { return false; }
+    }
+
+    /// <summary>
+    /// Texts of the new game screen: recognised by their place in the screen, because they appear
+    /// before its narrator has seen it open.
+    /// </summary>
+    private static bool IsUnderNewGame(Transform t)
+    {
+        try { return t.GetComponentInParent<BiomeSelect>() != null; } catch { return false; }
     }
 
     private static void Add(List<Found> list, string raw, Vector3 pos, bool ui)

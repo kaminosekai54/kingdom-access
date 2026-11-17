@@ -22,11 +22,18 @@ internal static class SoundRadar
     private const int MaxItems = 20;
 
     private static float _range = 30f;
+    private static float _configuredRange = -1f;
     private static readonly List<(float at, Action play)> Scheduled = new();
 
     public static void Initialize(AccessSettings s)
     {
-        _range = s.SoundRadarRange > 0 ? s.SoundRadarRange : 30f;
+        // Called again after every change in the configuration menu: the range switched in game is
+        // kept unless the configured range itself changed.
+        if (s.SoundRadarRange != _configuredRange)
+        {
+            _configuredRange = s.SoundRadarRange;
+            _range = s.SoundRadarRange > 0 ? s.SoundRadarRange : 30f;
+        }
         _delay = Mathf.Clamp(s.SoundRadarDelay, 0.1f, 3f);
     }
 
@@ -76,7 +83,7 @@ internal static class SoundRadar
         {
             var it = items[i];
             float d = Math.Abs(it.Dx);
-            float volume = Mathf.Lerp(1f, 0.15f, Mathf.Clamp01(d / _range));
+            float volume = GameAudio.Radar * Mathf.Lerp(1f, 0.15f, Mathf.Clamp01(d / _range));
             float pan = d < 1f ? 0f : Math.Sign(it.Dx);
             Later(i * _delay, () =>
             {
@@ -143,7 +150,7 @@ internal static class SoundRadar
         {
             string key = k;
             string name = LegendName(key);
-            entries.Add(new NavEntry { Text = name, Name = name, OnRead = () => Earcons.Play(key, 0.9f, 0f) });
+            entries.Add(new NavEntry { Text = name, Name = name, OnRead = () => Earcons.Play(key, 0.9f * GameAudio.Radar, 0f) });
         }
         ListNav.ShowStatic(entries, Loc.T("soundradar.legend", entries.Count, AccessMod.KeyName("PreviousItem"), AccessMod.KeyName("NextItem")));
     }

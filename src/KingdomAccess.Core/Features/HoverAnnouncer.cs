@@ -69,15 +69,16 @@ internal static class HoverAnnouncer
         {
             // A new object cuts the previous announcement; an update of the same object waits.
             bool isNew = target != _last;
-            SpeechOut.Say(message, isNew);
+            // During the tutorial it does not cut an instruction that has just begun.
+            SpeechOut.Say(message, isNew && !TutorialNarrator.Speaking);
             bool earcon = false;
             if (isNew && s.HoverSounds)
             {
                 var a = Analyze(player, target);
                 Steed steed = null;
                 if (a.Info.Kind == ObjKind.Steed) { try { steed = target.GetComponentInChildren<Steed>(true); } catch { } }
-                if (steed != null) Earcons.PlayMount(steed, 0.9f, 0f);
-                else Earcons.Play(Earcons.KeyFor(target, a.Info.Kind, a.ActionKey), 0.9f, 0f, "hover");
+                if (steed != null) Earcons.PlayMount(steed, 0.9f * GameAudio.Objects, 0f);
+                else Earcons.Play(Earcons.KeyFor(target, a.Info.Kind, a.ActionKey), 0.9f * GameAudio.Objects, 0f, "hover");
                 earcon = true;
             }
             // The "you can pay here" chime follows the object sound.
@@ -237,6 +238,9 @@ internal static class HoverAnnouncer
         }
         catch { return false; }
     }
+
+    /// <summary>What is missing to pay this object ("2 coins missing"), or null.</summary>
+    internal static string MissingFor(Player player, Payable p) => Missing(player, Analyze(player, p));
 
     /// <summary>"2 coins missing" when the wallet cannot pay the price, otherwise null.</summary>
     private static string Missing(Player player, Analysis a)

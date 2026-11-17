@@ -47,7 +47,7 @@ internal static class DayClock
             try
             {
                 var t = d.CurrentTimesOfDay;
-                log.Info($"[Heure] actuelle={d.currentTime:0.00} aube={t.dawnStart:0.0}-{t.dawnEnd:0.0} jour={t.dayStart:0.0}-{t.dayEnd:0.0} soir={t.eveningStart:0.0}-{t.eveningEnd:0.0} nuit={t.nightStart:0.0}-{t.nightEnd:0.0} secondes/heure={d.secondsPerInGameHour:0.0}");
+                log.Info($"[Time] current={d.currentTime:0.00} dawn={t.dawnStart:0.0}-{t.dawnEnd:0.0} day={t.dayStart:0.0}-{t.dayEnd:0.0} evening={t.eveningStart:0.0}-{t.eveningEnd:0.0} night={t.nightStart:0.0}-{t.nightEnd:0.0} seconds/hour={d.secondsPerInGameHour:0.0}");
             }
             catch { }
         }

@@ -19,11 +19,13 @@ internal static class HelpList
         {
             var key = s.Keys[d.Name];
             var pad = s.GamepadEnabled ? s.Keys.Pad(d.Name) : PadBinding.None;
-            if (key.Key == KeyCode.None && pad.Button == PadButton.None) continue;
+            var stick = s.GamepadEnabled ? s.Keys.Stick(d.Name) : PadButton.None;
+            if (key.Key == KeyCode.None && pad.Button == PadButton.None && stick == PadButton.None) continue;
             string action = Loc.TryT("keyhelp." + d.Name.ToLowerInvariant()) ?? d.Description;
             var how = new List<string>();
             if (key.Key != KeyCode.None) how.Add(Spoken(key));
             if (pad.Button != PadButton.None) how.Add(Loc.T("help.pad", Spoken(pad)));
+            if (stick != PadButton.None) how.Add(Loc.T("help.pad", PadName(stick)));
             entries.Add(new NavEntry { Text = $"{action} : {string.Join(", ", how)}", Name = action });
         }
         string summary = Loc.T("help.intro", entries.Count, AccessMod.KeyName("PreviousItem"), AccessMod.KeyName("NextItem"));
@@ -52,5 +54,5 @@ internal static class HelpList
         return string.Join(" " + Loc.T("pad.plus") + " ", names);
     }
 
-    private static string PadName(PadButton b) => Loc.TryT("pad." + b.ToString().ToLowerInvariant()) ?? b.ToString();
+    internal static string PadName(PadButton b) => Loc.TryT("pad." + b.ToString().ToLowerInvariant()) ?? b.ToString();
 }

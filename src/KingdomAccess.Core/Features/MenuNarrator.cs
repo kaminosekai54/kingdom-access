@@ -95,6 +95,17 @@ internal static class MenuNarrator
         string friendly = Loc.TryT("uiname." + Key(go.name));
         // Label reduced to numbers (e.g. "0, 30, 1"): the known name is more useful.
         if (friendly != null && NumbersOnly.IsMatch(label ?? "")) label = null;
+        // Options rows: label, value and arrows are side by side, not always under one parent.
+        // (The blazon editor groups have their own names and keep their usual reading.)
+        bool arrow = Key(go.name) is "buttonleft" or "buttonright";
+        bool control = arrow || go.GetComponent<UIToggle>() != null || go.GetComponent<UISlider>() != null;
+        var groupParent = go.transform.parent;
+        bool namedGroup = groupParent != null && Loc.TryT("uigroup." + Key(groupParent.name)) != null;
+        if (!namedGroup && (control || string.IsNullOrEmpty(label)))
+        {
+            string row = RowText(go);
+            if (!string.IsNullOrEmpty(row)) label = arrow ? $"{row}, {Loc.T("uiname." + Key(go.name))}" : row;
+        }
         if (string.IsNullOrEmpty(label)) label = SelectorRow(go) ?? FriendlyName(go);
         if (!string.IsNullOrEmpty(label)) parts.Add(label);
 
@@ -205,6 +216,43 @@ internal static class MenuNarrator
         return $"{row}, {Loc.T("uiname." + key)}";
     }
 
+    /// <summary>
+    /// Every visible text on the same line as the element, left to right (an options row:
+    /// "Language, English"). Limited to the element's panel.
+    /// </summary>
+    private static string RowText(GameObject go)
+    {
+        try
+        {
+            var rt = go.transform as RectTransform;
+            if (rt == null) return null;
+            Transform root = FindPanel(go.transform);
+            if (root == null) { var canvas = go.GetComponentInParent<Canvas>(); root = canvas != null ? canvas.transform : null; }
+            if (root == null) return null;
+            float y = rt.position.y;
+            float half = Mathf.Max(8f, Mathf.Abs(rt.rect.height * rt.lossyScale.y) * 0.6f);
+            var found = new List<(float x, string text)>();
+            var seen = new HashSet<string>();
+            void Add(Transform t, string text)
+            {
+                if (string.IsNullOrWhiteSpace(text) || !t.gameObject.activeInHierarchy || !IsVisible(t.gameObject)) return;
+                if (Mathf.Abs(t.position.y - y) > half) return;
+                text = Clean(text);
+                if (text.Length == 0 || IsNoise(text)) return;
+                text = Loc.TryT("uitext." + Key(text)) ?? text;
+                if (seen.Add(text)) found.Add((t.position.x, text));
+            }
+            foreach (var t in root.GetComponentsInChildren<TMP_Text>(false)) Add(t.transform, t.text);
+            foreach (var t in root.GetComponentsInChildren<UIText>(false)) Add(t.transform, t.text);
+            if (found.Count == 0) return null;
+            found.Sort((a, b) => a.x.CompareTo(b.x));
+            var texts = new List<string>();
+            foreach (var f in found) texts.Add(f.text);
+            return string.Join(", ", texts);
+        }
+        catch { return null; }
+    }
+
     /// <summary>Current blazon value for the editor buttons (background, emblem, colours, crown).</summary>
     private static string BlazonContext(GameObject go)
     {
@@ -230,6 +278,7 @@ internal static class MenuNarrator
     /// <summary>Reads the screen again (window text and selected element, or blazon summary).</summary>
     public static void ReadScreen()
     {
+        if (MapNarrator.ShowGreekList()) return;
         try
         {
             var editor = Object.FindFirstObjectByType<BlazonEditor>();

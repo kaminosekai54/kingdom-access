@@ -34,17 +34,19 @@ internal static class ItemBeacon
         _target = target;
         _name = (ListNav.SelectedTarget != null ? ListNav.SelectedName : null) ?? HoverAnnouncer.CurrentName ?? "";
         _nextBeep = 0f;
+        AllOff = false; // asking for a beacon turns them on
         SpeechOut.Say(Loc.T("beacon.on", _name));
     }
 
     public static void Stop() { _target = null; _name = null; }
 
-    /// <summary>Stops every beacon: this one and the tutorial one (until its next step).</summary>
-    public static void StopAll()
+    /// <summary>Every beacon is silent (this one, the tutorial and the cave ones) until turned on again.</summary>
+    public static bool AllOff { get; private set; }
+
+    public static void ToggleAll()
     {
-        Stop();
-        TutorialNarrator.MuteBeacon();
-        SpeechOut.Say(Loc.T("beacon.all_off"));
+        AllOff = !AllOff;
+        SpeechOut.Say(Loc.T(AllOff ? "beacon.all_off" : "beacon.all_on"), true);
     }
 
     public static void Tick(Player player, float now)
@@ -69,7 +71,7 @@ internal static class ItemBeacon
     /// </summary>
     public static void BeepToward(float dx, float now, ref float nextBeep)
     {
-        if (now < nextBeep) return;
+        if (AllOff || now < nextBeep) return;
         float d = Mathf.Abs(dx);
         float closeness = Mathf.Clamp01(1f - d / 40f);
         nextBeep = now + Mathf.Lerp(1.2f, 0.15f, closeness);

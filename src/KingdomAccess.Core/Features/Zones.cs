@@ -47,12 +47,16 @@ internal static class Zones
         float x = GameState.PlayerX(player);
 
         if (!_orientationDone && now - _levelStartTime > 3f)
-            AnnounceBaseDirection(player, x);
+        {
+            // The tutorial's first instruction already leads to the campfire.
+            if (TutorialNarrator.Quiet) _orientationDone = true;
+            else AnnounceBaseDirection(player, x);
+        }
 
         if (s.AnnounceCastleZone && _castleMin <= _castleMax)
         {
             bool inside = x >= _castleMin && x <= _castleMax;
-            if (_inCastle.HasValue && inside != _inCastle.Value && _cooldown <= 0f)
+            if (_inCastle.HasValue && inside != _inCastle.Value && _cooldown <= 0f && !TutorialNarrator.Quiet)
             {
                 SpeechOut.Say(Loc.T(inside ? "zone.castle.enter" : "zone.castle.leave"), false);
                 _cooldown = AnnounceCooldown;
@@ -65,7 +69,7 @@ internal static class Zones
             bool inCamp = false;
             foreach (var c in Camps)
                 if (x >= c.x && x <= c.y) { inCamp = true; break; }
-            if (_inCamp.HasValue && inCamp != _inCamp.Value && _cooldown <= 0f)
+            if (_inCamp.HasValue && inCamp != _inCamp.Value && _cooldown <= 0f && !TutorialNarrator.Quiet)
             {
                 SpeechOut.Say(Loc.T(inCamp ? "zone.camp.enter" : "zone.camp.leave"), false);
                 _cooldown = AnnounceCooldown;

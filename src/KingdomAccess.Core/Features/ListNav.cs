@@ -38,15 +38,20 @@ internal static class ListNav
         _mode = Mode.None;
         _entries = new List<NavEntry>();
         _index = -1;
+        LastUsed = -1f;
         CategoryScanner.Reset();
     }
 
-    public static void UseScanner() => _mode = Mode.Scanner;
+    /// <summary>When the player last opened or browsed a list (unscaled time).</summary>
+    public static float LastUsed { get; private set; } = -1f;
+
+    public static void UseScanner() { _mode = Mode.Scanner; LastUsed = Time.unscaledTime; }
 
     /// <summary>Opens a fixed list: speaks the summary; "next item" then reads the first item.</summary>
     public static void ShowStatic(List<NavEntry> entries, string summary)
     {
         _mode = Mode.Static;
+        LastUsed = Time.unscaledTime;
         _entries = entries;
         _index = -1;
         SpeechOut.Say(summary);
@@ -54,6 +59,7 @@ internal static class ListNav
 
     public static void Move(Player player, int step, AccessSettings s)
     {
+        LastUsed = Time.unscaledTime;
         if (_mode == Mode.Scanner || _mode == Mode.None)
         {
             if (player == null) return;

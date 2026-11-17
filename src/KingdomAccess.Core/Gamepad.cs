@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using UnityEngine;
 
 namespace KingdomAccess;
 
 /// <summary>Gamepad buttons, Xbox layout (PlayStation: A = Cross, B = Circle, X = Square, Y = Triangle).</summary>
 public enum PadButton
 {
-    None, A, B, X, Y, LB, RB, LT, RT, Back, Start, LS, RS, DpadUp, DpadDown, DpadLeft, DpadRight
+    None, A, B, X, Y, LB, RB, LT, RT, Back, Start, LS, RS, DpadUp, DpadDown, DpadLeft, DpadRight,
+    RStickUp, RStickDown, RStickLeft, RStickRight, LStickUp, LStickDown, LStickLeft, LStickRight
 }
 
 /// <summary>
@@ -47,6 +49,8 @@ public static class Gamepad
     };
 
     private const byte TriggerThreshold = 100;
+    // A stick direction is "pressed" when pushed well to one side, and released closer to the centre.
+    private const int StickPress = 20000, StickRelease = 12000;
 
     private static readonly HashSet<PadButton> Down = new();
     private static readonly HashSet<PadButton> Pressed = new();
@@ -55,11 +59,82 @@ public static class Gamepad
     /// <summary>True if an XInput pad was read this frame.</summary>
     public static bool Connected { get; private set; }
 
+    internal static IModLog Log;
+
+    /// <summary>
+    /// True while the player uses the gamepad, false from the first key pressed on the keyboard:
+    /// spoken instructions name the buttons or the keys of the device in hand.
+    /// </summary>
+    public static bool InUse { get; private set; }
+
+    /// <summary>The gamepad is the device in hand and its mod shortcuts work.</summary>
+    public static bool ShortcutsInUse => InUse && Connected;
+
+    /// <summary>The gamepad is turned off in the settings: keyboard instructions only.</summary>
+    public static void Ignore() { InUse = false; Down.Clear(); Pressed.Clear(); }
+
+    private static KeyCode[] _keys;
+    private static float _nextOther;
+    private static bool _otherLogged;
+
+    private static void DetectDevice()
+    {
+        bool before = InUse;
+        if (Pressed.Count > 0) InUse = true;
+        else if (KeyboardUsed()) InUse = false;
+        else if (!Connected && Time.unscaledTime >= _nextOther)
+        {
+            // A pad that only the game reads (not an Xbox pad for Windows): its mod shortcuts do
+            // not work, but the game's own buttons are the ones to name.
+            _nextOther = Time.unscaledTime + 0.5f;
+            try
+            {
+                if (Rewired.ReInput.isReady
+                    && Rewired.ReInput.controllers.GetLastActiveControllerType() == Rewired.ControllerType.Joystick)
+                {
+                    InUse = true;
+                    if (!_otherLogged)
+                    {
+                        _otherLogged = true;
+                        Log?.Warn($"[Gamepad] '{Rewired.ReInput.controllers.GetLastActiveController()?.name}' is not seen as an Xbox pad: mod shortcuts need Steam Input.");
+                    }
+                }
+            }
+            catch { }
+        }
+        if (InUse != before) Log?.Info($"[Gamepad] now using the {(InUse ? "gamepad" : "keyboard")}");
+    }
+
+    /// <summary>A real key was pressed (not a modifier: screen reader users press those alone).</summary>
+    private static bool KeyboardUsed()
+    {
+        if (!InUse || !Input.anyKeyDown) return false;
+        if (_keys == null)
+        {
+            var list = new List<KeyCode>();
+            foreach (KeyCode k in Enum.GetValues(typeof(KeyCode)))
+                if (k != KeyCode.None && k < KeyCode.Mouse0 && k is not (KeyCode.LeftControl or KeyCode.RightControl
+                    or KeyCode.LeftAlt or KeyCode.RightAlt or KeyCode.AltGr or KeyCode.Insert or KeyCode.CapsLock or KeyCode.Numlock))
+                    list.Add(k);
+            _keys = list.ToArray();
+        }
+        foreach (var k in _keys) if (Input.GetKeyDown(k)) return true;
+        return false;
+    }
+
+    /// <summary>One direction at a time per stick: the one pushed the most.</summary>
+    private static void AddStick(HashSet<PadButton> now, int x, int y, PadButton up, PadButton down, PadButton left, PadButton right)
+    {
+        var b = Math.Abs(x) > Math.Abs(y) ? (x < 0 ? left : right) : (y < 0 ? down : up);
+        int push = Math.Max(Math.Abs(x), Math.Abs(y));
+        if (push >= (Down.Contains(b) ? StickRelease : StickPress)) now.Add(b);
+    }
+
     /// <summary>Reads the first connected pad. Call once per frame.</summary>
     public static void Poll()
     {
         Pressed.Clear();
-        if (_unavailable) { Connected = false; return; }
+        if (_unavailable) { Connected = false; DetectDevice(); return; }
 
         XInputState state = default;
         bool ok = false;
@@ -72,11 +147,14 @@ public static class Gamepad
                 if ((state.Pad.Buttons & kv.Value) != 0) now.Add(kv.Key);
             if (state.Pad.LeftTrigger > TriggerThreshold) now.Add(PadButton.LT);
             if (state.Pad.RightTrigger > TriggerThreshold) now.Add(PadButton.RT);
+            AddStick(now, state.Pad.ThumbRX, state.Pad.ThumbRY, PadButton.RStickUp, PadButton.RStickDown, PadButton.RStickLeft, PadButton.RStickRight);
+            AddStick(now, state.Pad.ThumbLX, state.Pad.ThumbLY, PadButton.LStickUp, PadButton.LStickDown, PadButton.LStickLeft, PadButton.LStickRight);
         }
         foreach (var b in now)
             if (!Down.Contains(b)) Pressed.Add(b);
         Down.Clear();
         foreach (var b in now) Down.Add(b);
+        DetectDevice();
     }
 
     private static bool Read(uint index, out XInputState state)

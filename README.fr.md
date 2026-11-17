@@ -7,7 +7,7 @@ vous prévient par des sons quand le danger approche.
 
 *[English version](README.md)*
 
-> État : **bêta (0.12.1)**. Développé et testé par un joueur aveugle avec NVDA sous Windows, sur la
+> État : **bêta (0.13.0)**. Développé et testé par un joueur aveugle avec NVDA sous Windows, sur la
 > version Steam du jeu, surtout dans la campagne des Terres du Nord. Retours et signalements de
 > bugs bienvenus.
 
@@ -31,7 +31,14 @@ vous prévient par des sons quand le danger approche.
   monde de Call of Olympus : oracle, temples, îles de quête, mont Olympe, et ce qui les débloque), éditeur de blason
   (description de chaque fond et emblème, noms des couleurs), résumé de fin d'île (lu en entier,
   puis parcourable ligne par ligne).
-- Tutoriel : les indices du fantôme sont annoncés (action attendue et position du fantôme).
+- Sur la carte du monde de l'Olympe, les flèches vont d'une île à l'autre (chaque île dit où mène
+  chaque flèche), Entrée montre une île, Entrée à nouveau y navigue, Gauche ou Échap revient, F2
+  liste toutes les îles.
+- Tutoriel : chaque consigne dit quoi faire, où, et quelles touches sont utiles à ce moment. F4
+  répond à « que dois-je faire ? » à tout moment : but, direction, distance et touche à utiliser.
+  Pour les débutants : une courte leçon avant la première étape (F4 la passe), une aide si on est
+  bloqué et des repères de progression. Dans le menu F8, la section « Tutoriel » règle cette aide
+  sur complète, courte ou désactivée, ou chaque partie séparément.
 - Textes à l'écran (notifications, bulles d'information) : lus à leur apparition, et regroupables
   dans une liste parcourable.
 
@@ -84,6 +91,8 @@ vous prévient par des sons quand le danger approche.
   l'un après l'autre. Plus l'objet est loin, plus le son est faible, et chaque son ne joue que dans
   l'oreille de son côté. Portée de 30, 50 ou 100, changée en jeu.
 - **Légende des sons** : écoutez chaque son avec son nom.
+- **Volumes** dans le menu F8, section « Alertes et sons » : un général, puis un pour les balises, les
+  objets, le radar sonore, le carillon de paiement et les alertes.
 - Le mod joue ses sons par sa propre sortie audio ([NAudio](https://github.com/naudio/NAudio), MIT) :
   le volume du jeu ne les baisse pas, et chaque son est placé exactement à gauche ou à droite.
 - Les sons des objets viennent des ensembles CC0 de [Kenney](https://kenney.nl) (Impact Sounds, RPG
@@ -112,6 +121,7 @@ vous prévient par des sons quand le danger approche.
   prise en charge, et la fenêtre d'invitation de Steam ne peut être lue par aucun mod.
 - **Écrans pilotés à la souris** qui ne sont pas des menus standard : certains peuvent rester
   muets. Signalez-les.
+- **L'Égypte (Pharaoh Lands)** : seuls les noms et la carte du monde sont couverts, pas ses énigmes ni ses quêtes.
 - **L'Olympe (Call of Olympus)** n'est que partiellement couvert : ses énigmes et quêtes n'ont pas
   encore été testées, et plusieurs descriptions d'artefacts et de montures manquent volontairement
   (pas de source fiable).
@@ -131,7 +141,8 @@ droite (G et J lancent aussi l'écran partagé). **F1** en jeu donne la liste de
 | Touche | Action |
 |---|---|
 | F1 | Aide : liste des raccourcis, avec leurs boutons de manette |
-| F4 | Répéter l'indice du tutoriel en cours |
+| F8 | Menu de configuration : tous les réglages et raccourcis du mod, modifiables en jeu |
+| F4 | Que dois-je faire ? But, direction et touche du tutoriel ; un deuxième appui aussitôt donne les détails (passe la leçon) |
 | F11 / F9 / F10 | Répéter le dernier message / précédent / suivant dans l'historique |
 | F2 | Relire l'écran (fenêtre et élément sélectionné ; résumé du blason) |
 | F3 | Mettre tous les textes à l'écran dans une liste |
@@ -148,7 +159,7 @@ droite (G et J lancent aussi l'écran partagé). **F1** en jeu donne la liste de
 | Alt+N | Légende des sons (Page haut / Page bas pour parcourir) |
 | F6 | Journal du tutoriel : chaque étape, quoi faire, faite ou non, où elle se trouve |
 | Ctrl+B | Balise sonore sur l'élément choisi de la dernière liste, ou l'objet devant vous (nouvel appui pour arrêter) |
-| Alt+B | Arrêter toutes les balises, celle du tutoriel comprise (jusqu'à l'étape suivante) |
+| Alt+B | Désactiver ou réactiver toutes les balises, celle du tutoriel comprise |
 | Origine / Ctrl+Origine | Scanner : catégorie suivante / précédente |
 | Page haut / Page bas | Élément précédent / suivant de la dernière liste (scanner, radar, recensement, aide, résumé...) |
 | E | Relire l'élément choisi avec sa distance à jour |
@@ -178,20 +189,52 @@ et ne fait jamais bouger le monarque.
 | B | Objet devant vous | Clic du stick droit | Courir vers la couronne perdue |
 | Affichage | Répéter le dernier message | Affichage | Aide |
 | Menu | Radar sonore | Menu | Portée du radar sonore |
-
-Maintenez **LB et RB** ensemble, puis **X** pour le journal du tutoriel, **Y** pour la balise sonore ou **B** pour arrêter toutes les balises.
 | Clic du stick droit | Relire l'écran | Clic du stick gauche | Indice du tutoriel |
 | Clic du stick gauche | Liste des textes à l'écran | LT / RT | Message précédent / suivant |
 
+**Stick droit**, sans LB ni RB : **haut** pour l'heure, **bas** pour l'or et les gemmes, **gauche** pour le
+recensement des troupes, **droite** pour la boussole et le danger, **clic** pour désactiver ou réactiver
+les balises. Le jeu se sert de ce stick comme d'une copie du gauche, donc le mod le lui prend ; chaque
+direction se change dans le menu F8, et le jeu récupère son stick si les cinq sont vides.
+
+Les consignes nomment les boutons ou les touches de l'appareil que vous utilisez, et changent toutes seules.
+
+Maintenez **LB et RB** ensemble, puis **Menu** pour le menu de configuration, **X** pour le journal du tutoriel, **Y** pour la balise sonore ou **B** pour désactiver ou réactiver toutes les balises.
+
 ## Installation
 
-1. **BepInEx 6 (IL2CPP) et ses correctifs.** Le jeu a besoin de BepInEx 6 « bleeding edge » pour
-   IL2CPP, plus deux correctifs faits pour ce jeu par [abevol/KingdomMod](https://github.com/abevol/KingdomMod#install)
-   (sans eux, les mises à jour récentes du jeu empêchent BepInEx de fonctionner) :
-   - [BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.753](https://builds.bepinex.dev/projects/bepinex_be/753/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.753%2B0d275a4.zip) : décompressez-le dans le dossier du jeu, de
-     sorte que le dossier `BepInEx` et `winhttp.dll` soient à côté de `KingdomTwoCrowns.exe`.
-   - [Cpp2IL.Patch](https://github.com/abevol/KingdomMod/releases/download/2.4.0/Cpp2IL.Patch.zip) et [Il2CppInterop.Patch](https://github.com/abevol/KingdomMod/releases/download/2.4.3/Il2CppInterop.Patch.zip) : décompressez-les aussi dans le dossier
-     du jeu, en remplaçant les fichiers du même nom.
+1. Fermez le jeu, puis téléchargez `KingdomAccess-Setup.exe` depuis la
+   [dernière version publiée](https://github.com/kaminosekai54/kingdom-access/releases/latest) et ouvrez-le.
+2. Le fichier n'est pas signé, donc Windows SmartScreen peut afficher un avertissement : choisissez
+   « Informations complémentaires », puis « Exécuter quand même ».
+3. Choisissez « Installer le mod ». L'installateur trouve le jeu et installe le mod avec la version de
+   BepInEx qu'il lui faut (environ 41 Mo à télécharger). Ses textes sont en français et en anglais, dans des
+   fenêtres Windows classiques.
+4. Lancez le jeu. Le premier démarrage prend quelques minutes, sans rien dire, pendant que BepInEx prépare
+   ses fichiers : attendez d'entendre « Kingdom Access ».
+5. Réglez votre lecteur d'écran : voir l'étape 3 de l'installation à la main, plus bas.
+
+**Les mises à jour** sont automatiques : à chaque démarrage, le mod demande à GitHub s'il existe une version
+plus récente, l'annonce, et elle s'installe quand vous fermez le jeu. Pour l'éviter, désactivez « Mettre à
+jour le mod automatiquement » dans le menu F8, section « Général ». Vos réglages, vos raccourcis et les sons
+que vous avez remplacés sont gardés.
+
+**Pour réparer, mettre à jour ou désinstaller**, ouvrez « Kingdom Access Setup » dans le menu Démarrer, ou
+relancez l'installateur.
+
+### Installation à la main
+
+Un mod installé de cette façon ne se met pas à jour tout seul.
+
+1. **BepInEx 6 (IL2CPP), corrigé pour ce jeu.** Depuis la mise à jour du jeu de décembre 2026, utilisez
+   la version préparée par abevol : [BepInEx be.793 KTC Fix](https://github.com/abevol/KTC-ModDevLibs/releases/tag/bepinex-be.793-ktc.1)
+   ([téléchargement direct](https://github.com/abevol/KTC-ModDevLibs/releases/download/bepinex-be.793-ktc.1/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0-KTC-Fix.zip), environ 41 Mo). Les versions plus anciennes et la version officielle ne
+   fonctionnent pas avec le jeu actuel. Ne prenez pas la be.794 du même auteur : elle plante au démarrage.
+   - **Si vous aviez déjà BepInEx** : sortez d'abord les dossiers `core` et `interop` du dossier
+     `BepInEx`. Gardez `plugins` et `config`.
+   - Décompressez l'archive dans le dossier du jeu, en remplaçant les fichiers existants, de sorte que
+     le dossier `BepInEx` et `winhttp.dll` soient à côté de `KingdomTwoCrowns.exe`. Les correctifs
+     séparés demandés auparavant ne servent plus.
 
    Lancez le jeu une fois pour que BepInEx crée ses fichiers (le premier lancement est plus long).
 2. **Le mod.** Décompressez l'archive `KingdomAccess-<version>.zip` dans le dossier du jeu (celui qui
@@ -214,12 +257,19 @@ Maintenez **LB et RB** ensemble, puis **X** pour le journal du tutoriel, **Y** p
 
 ## Configuration
 
+Appuyez sur **F8** en jeu (ou maintenez LB et RB, puis Menu), ou choisissez **Kingdom Access** dans
+l'écran Options du jeu (juste avant le bouton des commandes), pour le menu de configuration : haut et
+bas pour parcourir, gauche et droite pour changer une valeur, Page haut et Page bas pour les
+sections, Entrée pour enregistrer un nouveau raccourci, Échap pour fermer. Les changements sont
+enregistrés et appliqués aussitôt. Si vous y désactivez le mod, **F8** ouvre toujours le menu pour le
+réactiver. Tout reste aussi modifiable dans le fichier ci-dessous.
+
 `BepInEx\config\kingdom.access.cfg` est créé au premier lancement. Chaque réglage et chaque
 raccourci y est documenté (en anglais). Sections :
 
 1. **General** : activation, langue forcée, voix Windows en secours, taille de l'historique.
 2. **Announcements** : objet sélectionné par le jeu, objets croisés au galop, zones du royaume et
-   des camps, textes à l'écran et tutoriel, capacités prêtes.
+   des camps, textes à l'écran, capacités prêtes.
 3. **Radar and scanner** : portées, limitation à la zone explorée et sa marge, portails détruits.
 4. **Alerts and sounds** : alerte ennemis et sa distance, alerte couronne, moments de la journée, sons,
    sons des objets au survol (`HoverSounds`), portée du radar sonore (`SoundRadarRange`) et délai entre
@@ -233,6 +283,10 @@ raccourci y est documenté (en anglais). Sections :
    défaut qui utilisaient Maj sont mises à jour automatiquement.
 7. **Gamepad** : activation de la manette, blocage du jeu pendant qu'un bouton de couche est
    maintenu, boutons de couche, et chaque raccourci manette (par exemple `PadWallet = RB+A`).
+8. **Internal** : utilisé par le mod, ne pas modifier.
+9. **Tutorial** : niveau d'aide (`TutorialHelp` = full, short ou off, soit complète, courte ou
+   désactivée), leçon, aide quand on est bloqué et son délai, repères de progression, moins
+   d'annonces, rappel des touches utiles.
 
 Relancez le jeu après avoir modifié le fichier. Les sons sont des fichiers WAV dans
 `plugins\KingdomAccess\Sounds` : remplacez-en un par votre propre fichier du même nom.

@@ -7,7 +7,7 @@ with sounds when danger approaches.
 
 *[Version française](README.fr.md)*
 
-> Status: **beta (0.12.1)**. Developed and tested by a blind player with NVDA on Windows, on the
+> Status: **beta (0.13.0)**. Developed and tested by a blind player with NVDA on Windows, on the
 > Steam version of the game, mostly in the Norse Lands campaign. Feedback and bug reports are welcome.
 
 ---
@@ -45,7 +45,13 @@ with sounds when danger approaches.
   world map: oracle, temples, quest islands, Mount Olympus, and what unlocks them), blazon editor (with
   descriptions of every background and emblem, and colour names), end-of-island summary
   (read in full, then browsable line by line).
-- Tutorial: the ghost's hints are announced (action expected and where the ghost is).
+- On the Olympus world map, the arrows go from island to island (each one says where every arrow
+  leads), Enter shows an island, Enter again sails there, Left or Escape goes back, F2 lists every
+  island.
+- Tutorial: each instruction says what to do, where, and which keys are useful at that moment. F4
+  answers "what should I do?" at any time: goal, direction, distance and what to press. For new
+  players: a short lesson before the first step (F4 skips it), help when stuck, progress marks. In
+  the F8 menu, the "Tutorial" section sets this help to full, short or off, or each part separately.
 - On-screen texts (notifications, information bubbles) are read when they appear, and can be
   collected in a browsable list.
 
@@ -93,6 +99,8 @@ with sounds when danger approaches.
   Farther objects are quieter, and each sound plays only in the ear of its side. Range 30, 50 or
   100, switched in game.
 - **Sound legend**: listen to every sound with its name.
+- **Volumes** in the F8 menu, section "Alerts and sounds": a general one, then one each for beacons,
+  objects, sound radar, payment chime and alerts.
 - The mod plays its sounds through its own audio output ([NAudio](https://github.com/naudio/NAudio),
   MIT): the game's volume does not lower them, and each sound is placed exactly left or right.
 - The object sounds come from [Kenney](https://kenney.nl)'s CC0 packs (Impact Sounds, RPG Audio,
@@ -120,6 +128,7 @@ with sounds when danger approaches.
 - **Single player focus.** Only player 1 is followed. Local and online co-op are not supported
   by the mod, and the Steam invite overlay cannot be read by any mod.
 - **Mouse-only screens** that are not standard menus may still be silent. Please report them.
+- **Egypt (Pharaoh Lands)**: only names and the world map are covered, not its puzzles and quests.
 - **Olympus (Call of Olympus)** is only partly covered: its puzzles and quests have not been
   tested yet, and several artifact and mount descriptions are missing on purpose (no reliable
   source).
@@ -139,7 +148,8 @@ split-screen co-op). Press **F1** in game for the list of your current shortcuts
 | Key | Action |
 |---|---|
 | F1 | Help: list of all shortcuts, with their gamepad buttons |
-| F4 | Repeat the current tutorial hint |
+| F8 | Configuration menu: every setting and shortcut of the mod, changed in game |
+| F4 | What should I do? Tutorial goal, direction and key; again right away for details (skips the lesson) |
 | F11 / F9 / F10 | Repeat last message / previous / next in the history |
 | F2 | Read the current screen (window and selected element; blazon summary) |
 | F3 | Put every on-screen text in a browsable list |
@@ -156,7 +166,7 @@ split-screen co-op). Press **F1** in game for the list of your current shortcuts
 | Alt+N | Sound legend (browse with Page Up / Page Down) |
 | F6 | Tutorial journal: every step, what to do, done or not, where it is |
 | Ctrl+B | Sound beacon on the selected item of the last list, or the object in front of you (press again to stop) |
-| Alt+B | Stop every beacon, the tutorial one included (until its next step) |
+| Alt+B | Turn every beacon off or on again, the tutorial one included |
 | Home / Ctrl+Home | Scanner: next / previous category |
 | Page Up / Page Down | Previous / next item of the last list (scanner, radar, census, help, summary...) |
 | E | Reread the selected item with its current distance |
@@ -185,20 +195,48 @@ the pad, so a mod shortcut never drops a coin or moves the monarch.
 | B | Object in front of you | RS (click) | Run to the lost crown |
 | View | Repeat last message | View | Help |
 | Menu | Sound radar | Menu | Sound radar range |
-
-Hold **LB and RB** together, then **X** for the tutorial journal, **Y** for the sound beacon or **B** to stop every beacon.
 | RS (click) | Read the screen | LS (click) | Tutorial hint |
 | LS (click) | Screen texts list | LT / RT | Previous / next message |
 
+**Right stick**, without LB or RB: **up** for the time, **down** for coins and gems, **left** for the troop
+census, **right** for the compass and danger, **click** to turn the beacons off or on. The game uses this
+stick as a copy of the left one, so the mod takes it over; each direction can be changed in the F8
+menu, and the game gets its stick back when all five are empty.
+
+Spoken instructions name the buttons or the keys of the device you are using, and switch by themselves.
+
+Hold **LB and RB** together, then **Menu** for the configuration menu, **X** for the tutorial journal, **Y** for the sound beacon or **B** to turn every beacon off or on.
+
 ## Installation
 
-1. **BepInEx 6 (IL2CPP) and its patches.** The game needs BepInEx 6 bleeding edge for IL2CPP, plus
-   two patches made for this game by [abevol/KingdomMod](https://github.com/abevol/KingdomMod#install)
-   (recent game updates broke BepInEx without them):
-   - [BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.753](https://builds.bepinex.dev/projects/bepinex_be/753/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.753%2B0d275a4.zip): extract it into the game folder, so that
-     the `BepInEx` folder and `winhttp.dll` are next to `KingdomTwoCrowns.exe`.
-   - [Cpp2IL.Patch](https://github.com/abevol/KingdomMod/releases/download/2.4.0/Cpp2IL.Patch.zip) and [Il2CppInterop.Patch](https://github.com/abevol/KingdomMod/releases/download/2.4.3/Il2CppInterop.Patch.zip): extract both into the game folder
-     too, replacing the files with the same name.
+1. Close the game, then download `KingdomAccess-Setup.exe` from the
+   [latest release](https://github.com/kaminosekai54/kingdom-access/releases/latest) and open it.
+2. The file is not signed, so Windows SmartScreen can show a warning: choose "More info", then "Run anyway".
+3. Choose "Install the mod". The installer finds the game and installs the mod together with the BepInEx
+   version it needs (about 41 MB to download). Its texts are in English and French, in standard windows.
+4. Start the game. The first start takes a few minutes, silently, while BepInEx prepares its files: wait
+   until you hear "Kingdom Access".
+5. Set up your screen reader: see step 3 of the manual installation below.
+
+**Updates** are automatic: at each start the mod asks GitHub for a newer version, announces it, and it is
+installed once you close the game. To stop this, turn off "Update the mod automatically" in the F8 menu,
+section "General". Your settings, shortcuts and replaced sounds are kept.
+
+**To repair, update or uninstall**, open "Kingdom Access Setup" from the Start menu, or the installer again.
+
+### Manual installation
+
+A mod installed this way does not update itself.
+
+1. **BepInEx 6 (IL2CPP), fixed for this game.** Since the December 2026 game update, use the build
+   prepared by abevol: [BepInEx be.793 KTC Fix](https://github.com/abevol/KTC-ModDevLibs/releases/tag/bepinex-be.793-ktc.1)
+   ([direct download](https://github.com/abevol/KTC-ModDevLibs/releases/download/bepinex-be.793-ktc.1/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0-KTC-Fix.zip), about 41 MB). Older versions, and the official build, do not work with the
+   current game. Do not take be.794 from the same author: it fails at startup.
+   - **Updating from an older BepInEx**: first move the `core` and `interop` folders out of
+     `BepInEx`. Keep `plugins` and `config`.
+   - Extract the archive into the game folder, replacing the existing files, so that the `BepInEx`
+     folder and `winhttp.dll` are next to `KingdomTwoCrowns.exe`. The separate patches needed
+     before are no longer used.
 
    Launch the game once so BepInEx generates its files (the first launch takes longer).
 2. **The mod.** Extract the release archive `KingdomAccess-<version>.zip` into the game folder (the
@@ -220,12 +258,19 @@ Hold **LB and RB** together, then **X** for the tutorial journal, **Y** for the 
 
 ## Configuration
 
+Press **F8** in game (or hold LB and RB, then Menu), or choose **Kingdom Access** in the game's
+Options screen (just before "Controls"), for the configuration menu: up and down to
+browse, left and right to change a value, Page Up and Page Down for the sections, Enter to record a
+new shortcut, Escape to close. Changes are saved and applied at once. If you turn the mod off there,
+**F8** still opens the menu to turn it on again. Everything can also be edited
+in the file below.
+
 `BepInEx\config\kingdom.access.cfg` is created on the first launch. Every setting and every
 shortcut is documented in the file. Sections:
 
 1. **General**: on/off, forced language, Windows voice fallback, history size.
 2. **Announcements**: object selected by the game, objects passed while galloping, kingdom and
-   camp zones, on-screen texts and tutorial, abilities ready.
+   camp zones, on-screen texts, abilities ready.
 3. **Radar and scanner**: ranges, explored-area-only mode and its margin, destroyed portals.
 4. **Alerts and sounds**: enemy alert and its distance, crown alert, day phases, sounds, object
    sounds on hover (`HoverSounds`), sound radar range (`SoundRadarRange`) and delay between its
@@ -237,6 +282,9 @@ shortcut is documented in the file. Sections:
    Leave a value empty to disable a shortcut. Old defaults that used Shift are updated automatically.
 7. **Gamepad**: gamepad on/off, blocking the game while a layer button is held, the layer buttons,
    and every gamepad shortcut (e.g. `PadWallet = RB+A`).
+8. **Internal**: used by the mod, do not change.
+9. **Tutorial**: level of help (`TutorialHelp` = full, short or off), lesson, help when stuck and
+   its delay, progress marks, fewer announcements, reminder of useful keys.
 
 Restart the game after editing the file. Sounds are WAV files in `plugins\KingdomAccess\Sounds`:
 replace one with your own file of the same name to change it.
@@ -274,7 +322,8 @@ launched once (the build references the interop assemblies BepInEx generates).
 3. `dotnet build KingdomAccess.slnx -c Release` builds and installs the mod into the game
    (close the game first). Add `-p:NoDeploy=true` to build without installing.
 4. `python tools/make_release.py` builds the release zip into `dist/`, to extract into the game
-   folder.
+   folder. `python installer/build.py` then puts that zip into `dist/KingdomAccess-Setup.exe`
+   (see [installer/README.md](installer/README.md)).
 
 Project layout:
 
@@ -286,6 +335,7 @@ src/KingdomAccess.Core      the mod itself, independent of the mod loader
   Features/               announcements, scanner, radar, reports, auto-walk, menus, alerts...
   Patches/                Harmony patches (world map, blazon editor)
 src/KingdomAccess.BepInEx   BepInEx 6 IL2CPP adapter (entry point, configuration file)
+installer/                installer and updater
 Localization/             mod texts, one file per language
 tools/                    sound generator, localization checks, release script, research helpers
 ```

@@ -73,8 +73,6 @@ internal static class NewGameNarrator
         return "";
     }
 
-    private static string Position(int i, int count) => Loc.T("scan.position", i + 1, count);
-
     private static string BiomeText()
     {
         var list = _menu._filteredBiomeSelectors;
@@ -109,7 +107,8 @@ internal static class NewGameNarrator
         }
         catch { }
         name ??= Loc.TryT("difficulty." + sel.DifficultyIndex.ToString().ToLowerInvariant()) ?? sel.DifficultyIndex.ToString();
-        return $"{name}, {Position(i, list.Count)}";
+        // A carousel too: no position (see BiomeText).
+        return name;
     }
 
     private static string SkinText()

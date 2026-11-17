@@ -22,6 +22,8 @@ internal static class GameAudio
     private static int _next;
     private static AudioClip _heartbeat, _chime, _beep;
     public static bool Enabled = true;
+    /// <summary>Volume of each kind of sound (0 to 1), on top of the general one (ModAudio.Volume).</summary>
+    public static float Beacons = 1f, Objects = 1f, Radar = 1f, Pay = 1f, Alerts = 1f;
     internal static IModLog Log;
     private static bool _selfTestDone;
 
@@ -90,7 +92,7 @@ internal static class GameAudio
         {
             var src = NextSource();
             src.panStereo = Mathf.Clamp(pan, -1f, 1f);
-            src.PlayOneShot(clip, Mathf.Clamp01(volume));
+            src.PlayOneShot(clip, Mathf.Clamp01(volume) * ModAudio.Volume);
         }
         catch { }
     }
@@ -201,6 +203,7 @@ internal static class GameAudio
     public static void Beep(float volume, float pan)
     {
         if (!Enabled) return;
+        volume *= Beacons;
         if (ModAudio.Play(_beepSamples ??= BeepSamples(), volume, pan)) return;
         if (!Ensure()) return;
         PlayClip(_beep, volume, pan);
@@ -209,8 +212,8 @@ internal static class GameAudio
     /// <summary>Plays the "you can pay here" chime.</summary>
     public static void Chime()
     {
-        if (Enabled && ModAudio.Play(_chimeSamples ??= ChimeSamples(), 0.8f, 0f)) return;
-        Play(_chime, 0.8f, 0f, false);
+        if (Enabled && ModAudio.Play(_chimeSamples ??= ChimeSamples(), 0.8f * Pay, 0f)) return;
+        Play(_chime, 0.8f * Pay, 0f, false);
     }
 
     private static void Play(AudioClip clip, float volume, float pan, bool isHeartbeat)
@@ -221,7 +224,7 @@ internal static class GameAudio
         {
             var src = NextSource();
             src.panStereo = Mathf.Clamp(pan, -1f, 1f);
-            src.PlayOneShot(clip, Mathf.Clamp01(volume));
+            src.PlayOneShot(clip, Mathf.Clamp01(volume) * ModAudio.Volume);
         }
         catch { }
     }

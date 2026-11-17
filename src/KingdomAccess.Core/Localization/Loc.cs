@@ -17,6 +17,19 @@ public static class Loc
     private static Dictionary<string, string> _current = new();
     private static Dictionary<string, string> _fallback = new();
     private static string _override = "";
+
+    /// <summary>Languages of the mod (file names), for the configuration menu.</summary>
+    public static System.Collections.Generic.IEnumerable<string> Available => Tables.Keys;
+
+    /// <summary>Forces a language ("" = follow the game), from the configuration menu.</summary>
+    public static void SetOverride(string code)
+    {
+        code = (code ?? "").Trim();
+        if (code == _override) return;
+        _override = code;
+        _lastGameCode = null;
+        if (_override.Length > 0) Apply(_override);
+    }
     private static string _lastGameCode;
     private static float _nextCheck;
     private static IModLog _log;
@@ -159,6 +172,7 @@ public static class Loc
     /// <summary>Translated text; {0}, {1}... are replaced by the arguments.</summary>
     public static string T(string key, params object[] args)
     {
+        if (PadTexts && Has(key + ".pad")) key += ".pad";
         if (!_current.TryGetValue(key, out string text) && !_fallback.TryGetValue(key, out text))
             text = key;
         if (args == null || args.Length == 0) return text;
@@ -166,9 +180,15 @@ public static class Loc
         catch { return text; }
     }
 
+    /// <summary>The player uses the gamepad: texts with a ".pad" version (naming buttons) use it.</summary>
+    internal static bool PadTexts;
+
+    private static bool Has(string key) => _current.ContainsKey(key) || _fallback.ContainsKey(key);
+
     /// <summary>Translated text if the key exists, otherwise null.</summary>
     public static string TryT(string key)
     {
+        if (PadTexts && Has(key + ".pad")) key += ".pad";
         if (_current.TryGetValue(key, out string text)) return text;
         return _fallback.TryGetValue(key, out text) ? text : null;
     }

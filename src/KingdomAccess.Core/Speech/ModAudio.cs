@@ -15,7 +15,9 @@ internal static class ModAudio
     private const int Rate = 44100;
     private static WaveOutEvent _output;
     private static MixingSampleProvider _mixer;
+    private const long RetryAfterMs = 5000;
     private static bool _ready, _failed;
+    private static long _retryAt;
 
     internal static IModLog Log;
     /// <summary>Master volume of the mod's sounds (0 to 1).</summary>
@@ -25,8 +27,15 @@ internal static class ModAudio
 
     private static bool Ready()
     {
-        if (_ready) return true;
-        if (_failed || !Enabled) return false;
+        if (!Enabled) { Close(); return false; }
+        if (_ready)
+        {
+            if (_output.PlaybackState == PlaybackState.Playing) return true;
+            // The output stops by itself when its device disappears (headphones unplugged...).
+            Log?.Warn("[ModAudio] The audio output stopped (device removed?), opening it again.");
+            Close();
+        }
+        if (Environment.TickCount64 < _retryAt) return false;
         try
         {
             _mixer = new MixingSampleProvider(WaveFormat.CreateIeeeFloatWaveFormat(Rate, 2)) { ReadFully = true };
@@ -34,14 +43,27 @@ internal static class ModAudio
             _output.Init(_mixer);
             _output.Play();
             _ready = true;
+            _failed = false;
             Log?.Info("[ModAudio] Own audio output ready (independent of the game volume).");
         }
         catch (Exception ex)
         {
+            if (!_failed) Log?.Error($"[ModAudio] Could not open the audio output, using the game's audio instead: {ex.Message}");
             _failed = true;
-            Log?.Error($"[ModAudio] Could not open the audio output, using the game's audio instead: {ex.Message}");
+            _retryAt = Environment.TickCount64 + RetryAfterMs;
+            Close();
         }
         return _ready;
+    }
+
+    private static void Close()
+    {
+        _ready = false;
+        var output = _output;
+        _output = null;
+        _mixer = null;
+        if (output == null) return;
+        try { output.Dispose(); } catch { }
     }
 
     /// <summary>Plays mono samples (44.1 kHz). Returns false if the mod output is not available.</summary>
@@ -54,6 +76,36 @@ internal static class ModAudio
             return true;
         }
         catch { return false; }
+    }
+
+    /// <summary>Plays 44.1 kHz samples that are already stereo (left, right, left...).</summary>
+    public static bool PlayStereo(float[] interleaved, float volume)
+    {
+        if (interleaved == null || interleaved.Length == 0 || !Ready()) return false;
+        try
+        {
+            _mixer.AddMixerInput(new StereoShot(interleaved, Math.Clamp(volume, 0f, 1f) * Volume));
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private sealed class StereoShot : ISampleProvider
+    {
+        private readonly float[] _samples;
+        private readonly float _volume;
+        private int _position;
+
+        public StereoShot(float[] samples, float volume) { _samples = samples; _volume = volume; }
+
+        public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(Rate, 2);
+
+        public int Read(float[] buffer, int offset, int count)
+        {
+            int n = Math.Min(count, _samples.Length - _position);
+            for (int i = 0; i < n; i++) buffer[offset + i] = _samples[_position++] * _volume;
+            return n;
+        }
     }
 
     /// <summary>One sound, played once, with a fixed volume and stereo position.</summary>

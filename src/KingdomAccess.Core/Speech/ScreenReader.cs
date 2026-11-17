@@ -87,6 +87,13 @@ internal static class ScreenReader
         }
     }
 
+    /// <summary>Turns the Windows voice fallback on or off while running.</summary>
+    public static void SetSapiFallback(bool enabled)
+    {
+        if (!_loaded) return;
+        try { Tolk_TrySAPI(enabled); } catch { }
+    }
+
     public static void Output(string text, bool interrupt)
     {
         if (!_loaded || string.IsNullOrEmpty(text)) return;

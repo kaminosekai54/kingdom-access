@@ -15,7 +15,7 @@ namespace KingdomAccess;
 /// </summary>
 public static class AccessMod
 {
-    public const string Version = "0.12.1";
+    public const string Version = "0.13.0";
 
     private static ModContext _ctx;
     private static bool _initialized;
@@ -41,10 +41,12 @@ public static class AccessMod
         Earcons.Log = log;
         ModAudio.Log = log;
         ModAudio.Enabled = ctx.Settings.IndependentAudio;
-        ModAudio.Volume = Mathf.Clamp01(ctx.Settings.ModSoundVolume);
+        ApplyVolumes(ctx.Settings);
+        Gamepad.Log = log;
         GameState.SetLog(log);
         BiomeSelectPatches.Log = log;
         TutorialNarrator.Log = log;
+        OptionsButton.Log = log;
         MapNarrator.Log = log;
         ObjectNames.Log = log;
         CaveNarrator.Log = log;
@@ -62,6 +64,25 @@ public static class AccessMod
 
     public static void Shutdown() => ScreenReader.Shutdown();
 
+    /// <summary>The configuration file, for the in-game configuration menu (null if unavailable).</summary>
+    public static ISettingsStore SettingsStore => _ctx?.SettingsStore;
+
+    /// <summary>Reads the configuration file again and applies it (after a change in the menu).</summary>
+    public static void ReloadSettings()
+    {
+        if (_ctx?.SettingsStore == null) return;
+        var s = _ctx.SettingsStore.Reload();
+        _ctx.Settings = s;
+        ScreenReader.SetSapiFallback(s.SapiFallback);
+        Sounds.Enabled = s.SoundsEnabled;
+        Loc.SetOverride(s.LanguageOverride);
+        SpeechOut.Configure(s.HistorySize);
+        GameAudio.Enabled = s.SoundsEnabled;
+        ModAudio.Enabled = s.IndependentAudio;
+        ApplyVolumes(s);
+        SoundRadar.Initialize(s);
+    }
+
     // ---------- API for companion mods ----------
 
     /// <summary>
@@ -69,6 +90,8 @@ public static class AccessMod
     /// mod then ignores its shortcuts and the player does not move.
     /// </summary>
     public static bool ExternalKeyCapture { get; set; }
+
+    internal static bool GamepadEnabled => _ctx?.Settings?.GamepadEnabled ?? false;
 
     /// <summary>Object chosen in the last list read (scanner, radar, census), or null.</summary>
     public static Component SelectedTarget => ListNav.SelectedTarget;
@@ -83,15 +106,19 @@ public static class AccessMod
     public static string DistanceSide(float dx) => Directions.DistanceSide(dx);
 
     /// <summary>
-    /// Spoken name of a shortcut for messages (e.g. "Control C"): the gamepad buttons when a pad
-    /// is connected and the shortcut has some, otherwise the keyboard key.
+    /// Spoken name of a shortcut for messages (e.g. "Control C"): the gamepad buttons while the
+    /// pad is in use and the shortcut has some, otherwise the keyboard key.
     /// </summary>
     public static string KeyName(string shortcut)
     {
         if (_ctx == null) return "";
         var s = _ctx.Settings;
         var pad = s.Keys.Pad(shortcut);
-        if (s.GamepadEnabled && Gamepad.Connected && pad.Button != PadButton.None) return HelpList.Spoken(pad);
+        if (Gamepad.ShortcutsInUse)
+        {
+            if (s.Keys.Stick(shortcut) is var stick && stick != PadButton.None) return HelpList.PadName(stick);
+            if (pad.Button != PadButton.None) return HelpList.Spoken(pad);
+        }
         return HelpList.Spoken(s.Keys[shortcut]);
     }
 
@@ -130,17 +157,21 @@ public static class AccessMod
                 GameAudio.SelfTest();
             }
 
-            if (!s.Enabled) return;
+            if (!s.Enabled) { TickDisabled(s, now); return; }
+            _disabledDone = false;
             // Each feature runs on its own: one failing (e.g. a class renamed by a game update)
             // must not stop the others. See Safe().
             Safe("Startup", () => StartupNarrator.Tick(now));
+            if (_welcomeDone) Safe("AutoUpdate", () => AutoUpdate.Tick(_ctx.ModDirectory, s.AutoUpdate, _ctx.Log, now));
 
             // Gamepad: read it, and block the game's own pad input while a mod layer is held.
-            Safe("Gamepad", () => { if (s.GamepadEnabled) Gamepad.Poll(); GameInputBlocker.Tick(s); });
+            Safe("Gamepad", () => TickGamepad(s, now, s.Keys.UsesRightStick));
             Safe("SoundRadar", () => SoundRadar.Tick(now));
 
             // Menus and screens that exist outside of gameplay.
             Safe("GlobalKeys", () => HandleGlobalKeys(s));
+            Safe("ModMenu", () => ModMenu.Tick(now));
+            Safe("OptionsButton", () => OptionsButton.Tick(now));
             Safe("Menus", () => MenuNarrator.Tick(s, _ctx.Log, now));
             Safe("DlcPopup", () => DlcPopupNarrator.Tick(now));
             Safe("PeacefulPopup", () => DlcPopupNarrator.TickPeaceful(now));
@@ -175,6 +206,7 @@ public static class AccessMod
             Safe("Tutorial", () => TutorialNarrator.Tick(player, s, now));
             bool paused = Time.timeScale <= 0f;
             if (s.TutorialBeacon && !paused) Safe("TutorialBeacon", () => TutorialNarrator.BeaconTick(player, s, now));
+            if (!paused && !ExternalKeyCapture) Safe("TutorialCoach", () => TutorialCoach.Tick(player, s, now, Time.unscaledDeltaTime));
             Safe("DlcObjects", () => DlcObjects.Tick(now));
             if (s.CrownAlert) Safe("Crown", () => CrownWatcher.Tick(player, now));
             Safe("Cave", () => CaveNarrator.Tick(player, now));
@@ -185,6 +217,45 @@ public static class AccessMod
         {
             _ctx.Log.Error($"[Tick] {ex}");
         }
+    }
+
+    private static void TickGamepad(AccessSettings s, float now, bool rightStick)
+    {
+        if (s.GamepadEnabled) Gamepad.Poll(); else Gamepad.Ignore();
+        Loc.PadTexts = Gamepad.InUse;
+        GameInputBlocker.Tick(s);
+        GameInputBlocker.TickStick(rightStick && s.GamepadEnabled && Gamepad.Connected, now);
+    }
+
+    private static void ApplyVolumes(AccessSettings s)
+    {
+        ModAudio.Volume = Mathf.Clamp01(s.ModSoundVolume);
+        GameAudio.Beacons = Mathf.Clamp01(s.VolumeBeacons);
+        GameAudio.Objects = Mathf.Clamp01(s.VolumeObjects);
+        GameAudio.Radar = Mathf.Clamp01(s.VolumeRadar);
+        GameAudio.Pay = Mathf.Clamp01(s.VolumePay);
+        GameAudio.Alerts = Mathf.Clamp01(s.VolumeAlerts);
+    }
+
+    private static bool _disabledDone;
+
+    /// <summary>
+    /// Mod turned off in the configuration: everything stops, except the configuration menu and
+    /// its shortcut, so that the mod can be turned on again in game. The input blocker keeps
+    /// running too: it gives the game its input back when the menu closes.
+    /// </summary>
+    private static void TickDisabled(AccessSettings s, float now)
+    {
+        if (!_disabledDone)
+        {
+            _disabledDone = true;
+            AutoWalk.Stop();
+            SoundRadar.Stop();
+            ItemBeacon.Stop();
+        }
+        Safe("Gamepad", () => TickGamepad(s, now, false));
+        Safe("ModMenu", () => { if (Hit(s.Keys, "ModMenu")) ModMenu.Toggle(); else ModMenu.Tick(now); });
+        Safe("OptionsButton", () => OptionsButton.Tick(now));
     }
 
     private static readonly System.Collections.Generic.Dictionary<string, int> Failures = new();
@@ -245,7 +316,7 @@ public static class AccessMod
 
     /// <summary>True if the shortcut was pressed on the keyboard or on the gamepad this frame.</summary>
     private static bool Hit(AccessKeys k, string name) =>
-        k[name].Pressed() || (_ctx.Settings.GamepadEnabled && k.Pad(name).Pressed());
+        k[name].Pressed() || (_ctx.Settings.GamepadEnabled && (k.Pad(name).Pressed() || k.StickPressed(name)));
 
     /// <summary>Shortcuts that work everywhere, including menus and outside of gameplay.</summary>
     private static void HandleGlobalKeys(AccessSettings s)
@@ -253,11 +324,13 @@ public static class AccessMod
         var k = s.Keys;
         var p = GameState.Player;
 
+        if (Hit(k, "ModMenu")) { ModMenu.Toggle(); return; }
+        if (ModMenu.IsOpen) return; // the menu owns the keys while it is open
         if (Hit(k, "RepeatLast")) SpeechOut.RepeatLast();
         if (Hit(k, "PreviousMessage")) SpeechOut.Previous();
         if (Hit(k, "NextMessage")) SpeechOut.Next();
         if (Hit(k, "Help")) HelpList.Show(s);
-        if (Hit(k, "TutorialHint")) TutorialNarrator.Repeat(p);
+        if (Hit(k, "TutorialHint")) TutorialNarrator.Repeat(p, s);
         if (Hit(k, "SoundLegend")) SoundRadar.ShowLegend();
         if (ExternalKeyCapture) return;
 
@@ -288,7 +361,7 @@ public static class AccessMod
         if (Hit(k, "TutorialJournal")) TutorialJournal.Toggle(player);
         if (TutorialJournal.IsOpen && Input.GetKeyDown(KeyCode.Escape)) TutorialJournal.Close();
         if (Hit(k, "ItemBeacon")) ItemBeacon.Toggle();
-        if (Hit(k, "StopBeacons")) ItemBeacon.StopAll();
+        if (Hit(k, "StopBeacons")) ItemBeacon.ToggleAll();
         if (Hit(k, "SoundRadarRange")) SoundRadar.CycleRange();
 
         if (Hit(k, "NextCategory")) CategoryScanner.ChangeCategory(player, 1, s);

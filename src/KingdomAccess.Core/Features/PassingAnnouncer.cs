@@ -68,7 +68,9 @@ internal static class PassingAnnouncer
             string full = p != null ? HoverAnnouncer.DescribeCore(player, p) : null;
             if (!string.IsNullOrEmpty(full)) text = full;
         }
-        SpeechOut.Say(text, true); // each new object passed cuts the previous one
+        // Starting tutorial: only the object of the current step is spoken, the others are heard.
+        if (!TutorialNarrator.Quiet || TutorialNarrator.IsStepTarget(best.Obj))
+            SpeechOut.Say(text, !TutorialNarrator.Speaking); // each new object passed cuts the previous one
         if (s.HoverSounds) PlaySound(player, best, x);
     }
 
@@ -82,18 +84,18 @@ internal static class PassingAnnouncer
             if (c.Kind == ObjKind.Steed)
             {
                 var steed = c.Obj.GetComponentInChildren<Steed>(true);
-                if (steed != null) { Earcons.PlayMount(steed, 0.9f, pan); return; }
+                if (steed != null) { Earcons.PlayMount(steed, 0.9f * GameAudio.Objects, pan); return; }
             }
             string action = null;
             var p = c.IsPayable ? c.Obj.TryCast<Payable>() : null;
             if (p != null) action = HoverAnnouncer.Analyze(player, p).ActionKey;
             var kind = c.Kind == ObjKind.Unknown ? ObjKind.Upgrade : c.Kind;
-            Earcons.Play(Earcons.KeyFor(c.Obj, kind, action), 0.9f, pan, "gallop");
+            Earcons.Play(Earcons.KeyFor(c.Obj, kind, action), 0.9f * GameAudio.Objects, pan, "gallop");
         }
         catch { }
     }
 
-    private static bool IsRunning(Player player)
+    internal static bool IsRunning(Player player)
     {
         try { return player.isRunning || player.actionState == Player.ActionState.Run; }
         catch { return false; }

@@ -42,6 +42,10 @@ internal static class AutoWalk
     {
         if (Active) { Stop("walk.stopped"); return; }
 
+        // Tutorial step in progress and no item chosen since it began: go to what it is about.
+        var guide = TutorialNarrator.WalkTarget(player);
+        if (guide.target != null) { Start(player, guide.target, false, 0f, guide.name, run, now); return; }
+
         var target = ListNav.SelectedTarget;
         if (target == null) { SpeechOut.Say(Loc.T("walk.no_target", AccessMod.KeyName("NextCategory"), AccessMod.KeyName("PreviousItem"), AccessMod.KeyName("NextItem"))); return; }
 
